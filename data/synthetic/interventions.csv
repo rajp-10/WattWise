@@ -1,0 +1,3 @@
+intervention_id,zone_id,measure_type,start_timestamp_utc,end_timestamp_utc,is_simulated,description
+INT-CLS201-HVAC-01,ZONE-CLS-201,HVAC_SCHEDULE_SETBACK,2025-12-31T19:30:00Z,,true,Simulated policy: stricter unoccupied HVAC shutoff and +1.5 degC occupied cooling setpoint optimization in ZONE-CLS-201.
+INT-LAB101-PC-01,ZONE-LAB-101,PC_STANDBY_POLICY,2025-12-31T19:30:00Z,,true,Simulated policy: automated workstation sleep after idle periods and reduced overnight standby draw in ZONE-LAB-101.
