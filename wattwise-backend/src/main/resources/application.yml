@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: wattwise-backend
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+info:
+  app:
+    name: WattWise Backend
+    description: Smart Building Energy Optimization and Verification Platform
+    version: 0.1.0
