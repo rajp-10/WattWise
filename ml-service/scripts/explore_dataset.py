@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 import matplotlib
@@ -12,10 +13,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+_ML_SERVICE_ROOT = Path(__file__).resolve().parents[1]
+if str(_ML_SERVICE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ML_SERVICE_ROOT))
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = REPO_ROOT / "data" / "synthetic"
-PLOTS_DIR = Path(__file__).resolve().parents[1] / "artifacts" / "exploration"
+from app.core.config import get_data_dir
+
+
+PLOTS_DIR = _ML_SERVICE_ROOT / "artifacts" / "exploration"
 LOCAL_TIMEZONE = "Asia/Kolkata"
 INTERVAL_MINUTES = 60
 
@@ -580,10 +585,11 @@ def save_plots(joined_df: pd.DataFrame, plots_dir: Path) -> list[Path]:
 
 def main() -> None:
     """Run read-only dataset exploration, metadata cross-check, and plot export."""
-    metadata, zones_df, readings_df, interventions_df, joined_df = load_dataset(DATA_DIR)
+    data_dir = get_data_dir()
+    metadata, zones_df, readings_df, interventions_df, joined_df = load_dataset(data_dir)
 
     print("WATTWISE SYNTHETIC DATASET EXPLORATION REPORT (READ-ONLY)")
-    print(f"Data directory : {DATA_DIR}")
+    print(f"Data directory : {data_dir}")
     print(f"Classification : {metadata.get('data_classification')} (schema {metadata.get('schema_version')})")
     print(f"Disclaimer     : {metadata.get('disclaimer')}")
     print(f"Interval rule  : timestamp_utc -> {LOCAL_TIMEZONE} minus {INTERVAL_MINUTES} min (interval-start)")
