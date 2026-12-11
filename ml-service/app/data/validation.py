@@ -65,7 +65,7 @@ class ValidationThresholds:
     humidity_hard_min_pct: float = 0.0
     humidity_hard_max_pct: float = 100.0
 
-    peer_z_threshold: float = 7.0
+    peer_z_threshold: float = 9.5
     peer_scale_floor_kwh: float = 0.5
     peer_min_group_size: int = 10
 
