@@ -122,3 +122,38 @@ class ErrorResponse(BaseModel):
     request_id: str
     error: str
     detail: Any
+
+
+
+class SavingsRequest(BaseModel):
+    readings: list[ReadingInput] = Field(..., min_length=1, max_length=20_000)
+    confidence_level: float = Field(default=0.90, ge=0.50, lt=0.999)
+    min_scoreable_intervals: int = Field(default=24, ge=1)
+    autocorrelation_rho: float = Field(default=0.45, ge=0.0, le=0.90)
+
+
+class ZoneSavingsItem(BaseModel):
+    zone_id: str
+    total_intervals: int
+    scoreable_intervals: int
+    excluded_intervals: int
+    actual_kwh: float
+    expected_kwh: float
+    savings_kwh: float
+    savings_pct: float | None
+    uncertainty_kwh: float | None
+    lower_bound_kwh: float | None
+    upper_bound_kwh: float | None
+    fractional_savings_uncertainty_pct: float | None
+    confidence_level: float
+    status: str
+    summary: str
+
+
+class SavingsResponse(BaseModel):
+    request_id: str
+    model_version: str
+    data_classification: str
+    dataset_issues: list[dict[str, Any]]
+    portfolio: dict[str, Any]
+    zones: list[ZoneSavingsItem]
