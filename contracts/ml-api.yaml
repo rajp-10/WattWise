@@ -107,6 +107,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /savings:
+    post:
+      tags:
+      - inference
+      summary: Savings Endpoint
+      operationId: savings_endpoint_savings_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AnomalyItem:
@@ -498,6 +523,71 @@ components:
       - outdoor_temp_c
       title: ReadingInput
       description: Single interval reading payload (interval-END UTC timestamp).
+    SavingsRequest:
+      properties:
+        readings:
+          items:
+            $ref: '#/components/schemas/ReadingInput'
+          type: array
+          maxItems: 20000
+          minItems: 1
+          title: Readings
+        confidence_level:
+          type: number
+          exclusiveMaximum: 0.999
+          minimum: 0.5
+          title: Confidence Level
+          default: 0.9
+        min_scoreable_intervals:
+          type: integer
+          minimum: 1.0
+          title: Min Scoreable Intervals
+          default: 24
+        autocorrelation_rho:
+          type: number
+          maximum: 0.9
+          minimum: 0.0
+          title: Autocorrelation Rho
+          default: 0.45
+      type: object
+      required:
+      - readings
+      title: SavingsRequest
+    SavingsResponse:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        model_version:
+          type: string
+          title: Model Version
+        data_classification:
+          type: string
+          title: Data Classification
+        dataset_issues:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Dataset Issues
+        portfolio:
+          additionalProperties: true
+          type: object
+          title: Portfolio
+        zones:
+          items:
+            $ref: '#/components/schemas/ZoneSavingsItem'
+          type: array
+          title: Zones
+      type: object
+      required:
+      - request_id
+      - model_version
+      - data_classification
+      - dataset_issues
+      - portfolio
+      - zones
+      title: SavingsResponse
     ValidateRequest:
       properties:
         readings:
@@ -562,6 +652,81 @@ components:
       - msg
       - type
       title: ValidationError
+    ZoneSavingsItem:
+      properties:
+        zone_id:
+          type: string
+          title: Zone Id
+        total_intervals:
+          type: integer
+          title: Total Intervals
+        scoreable_intervals:
+          type: integer
+          title: Scoreable Intervals
+        excluded_intervals:
+          type: integer
+          title: Excluded Intervals
+        actual_kwh:
+          type: number
+          title: Actual Kwh
+        expected_kwh:
+          type: number
+          title: Expected Kwh
+        savings_kwh:
+          type: number
+          title: Savings Kwh
+        savings_pct:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Savings Pct
+        uncertainty_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Uncertainty Kwh
+        lower_bound_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lower Bound Kwh
+        upper_bound_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Upper Bound Kwh
+        fractional_savings_uncertainty_pct:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Fractional Savings Uncertainty Pct
+        confidence_level:
+          type: number
+          title: Confidence Level
+        status:
+          type: string
+          title: Status
+        summary:
+          type: string
+          title: Summary
+      type: object
+      required:
+      - zone_id
+      - total_intervals
+      - scoreable_intervals
+      - excluded_intervals
+      - actual_kwh
+      - expected_kwh
+      - savings_kwh
+      - savings_pct
+      - uncertainty_kwh
+      - lower_bound_kwh
+      - upper_bound_kwh
+      - fractional_savings_uncertainty_pct
+      - confidence_level
+      - status
+      - summary
+      title: ZoneSavingsItem
 servers:
 - url: http://localhost:8000
   description: Local Python ML service (internal network only; called by Spring Boot)

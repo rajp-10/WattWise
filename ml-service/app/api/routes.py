@@ -192,3 +192,33 @@ def anomalies_endpoint(
         dataset_issues=clean_for_json(analysis.dataset_issues),
         results=items,
     )
+
+
+
+from app.api.schemas import SavingsRequest, SavingsResponse, ZoneSavingsItem  # noqa: E402
+from app.models.savings import SavingsConfig  # noqa: E402
+from app.services.savings_service import evaluate_savings  # noqa: E402
+
+
+@router.post("/savings", response_model=SavingsResponse, tags=["inference"])
+def savings_endpoint(
+    body: SavingsRequest,
+    request: Request,
+    model: ExpectedEnergyModel = Depends(get_loaded_model),
+) -> SavingsResponse:
+    readings_df = readings_to_dataframe([r.model_dump() for r in body.readings])
+    cfg = SavingsConfig(
+        confidence_level=body.confidence_level,
+        min_scoreable_intervals=body.min_scoreable_intervals,
+        autocorrelation_rho=body.autocorrelation_rho,
+    )
+    result = evaluate_savings(readings_df, model, config=cfg)
+    cleaned = clean_for_json(result)
+    return SavingsResponse(
+        request_id=request.state.request_id,
+        model_version=cleaned["model_version"],
+        data_classification=cleaned["data_classification"],
+        dataset_issues=cleaned["dataset_issues"],
+        portfolio=cleaned["portfolio"],
+        zones=[ZoneSavingsItem(**zone) for zone in cleaned["zones"]],
+    )
