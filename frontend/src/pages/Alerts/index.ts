@@ -1,0 +1,2 @@
+export { AlertsPage } from './Alerts';
+

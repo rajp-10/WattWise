@@ -1,0 +1,2 @@
+export { VerificationPage } from './Verification';
+

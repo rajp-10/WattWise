@@ -1,0 +1,2 @@
+export { EquipmentPage } from './Equipment';
+

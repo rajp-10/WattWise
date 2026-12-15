@@ -1,0 +1,2 @@
+export { RecommendationsPage } from './Recommendations';
+

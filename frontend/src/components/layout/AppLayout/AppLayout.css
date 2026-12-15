@@ -1,0 +1,47 @@
+/* ============================================================
+   App Layout — Grid Shell
+   ============================================================ */
+
+.app-layout {
+  min-height: 100vh;
+  padding-left: var(--sidebar-width);
+  transition: padding-left var(--transition-normal);
+}
+
+.app-layout--sidebar-hidden {
+  padding-left: 0;
+}
+
+.app-layout__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-layout__content {
+  flex: 1;
+  padding: var(--space-6);
+}
+
+.app-layout__overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .app-layout {
+    padding-left: 0;
+  }
+
+  .app-layout--sidebar-hidden {
+    padding-left: 0;
+  }
+
+  .app-layout__overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(32, 38, 41, 0.5);
+    z-index: calc(var(--z-sidebar) - 1);
+  }
+}
+
