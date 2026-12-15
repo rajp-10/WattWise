@@ -24,6 +24,11 @@ spring:
     validate-on-migrate: true
     clean-disabled: true
 
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+
   data:
     web:
       pageable:
