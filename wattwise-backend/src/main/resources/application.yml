@@ -10,7 +10,6 @@ spring:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 30000
-
   jpa:
     open-in-view: false
     hibernate:
@@ -30,6 +29,11 @@ spring:
       pageable:
         default-page-size: 20
         max-page-size: 100
+
+  security:
+    user:
+      name: disabled
+      password: disabled
 
 server:
   port: 8080
@@ -55,3 +59,14 @@ logging:
     com.wattwise: DEBUG
   pattern:
     level: "%5p [${spring.application.name:wattwise-backend},%X{correlationId:-}]"
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  security:
+    jwt:
+      secret-base64: ${JWT_SECRET_BASE64}
+      access-token-minutes: 15
+      refresh-token-days: 7
+      refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
+      refresh-cookie-same-site: ${REFRESH_COOKIE_SAME_SITE:Lax}
