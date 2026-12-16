@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.wattwise.common.response.ApiError;
+import com.wattwise.ml.client.MlServiceException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -170,6 +171,20 @@ public class GlobalExceptionHandler {
                 HttpStatus.valueOf(413),
                 "FILE_TOO_LARGE",
                 "Uploaded file exceeds the maximum allowed size",
+                request,
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(MlServiceException.class)
+    public ResponseEntity<ApiError> handleMlService(
+            MlServiceException ex,
+            HttpServletRequest request) {
+
+        return build(
+                ex.getStatus(),
+                ex.getErrorCode(),
+                ex.getMessage(),
                 request,
                 Map.of()
         );

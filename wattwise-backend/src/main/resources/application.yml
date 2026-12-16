@@ -75,3 +75,7 @@ app:
       refresh-token-days: 7
       refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
       refresh-cookie-same-site: ${REFRESH_COOKIE_SAME_SITE:Lax}
+  ml:
+    base-url: ${ML_SERVICE_BASE_URL:http://localhost:8000}
+    connect-timeout-ms: ${ML_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${ML_READ_TIMEOUT_MS:15000}
