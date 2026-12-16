@@ -296,3 +296,9 @@ export async function checkBackendHealth(): Promise<boolean> {
     return false;
   }
 }
+
+// ============================================================
+// Organizations — Re-export from authenticated client
+// ============================================================
+
+export { createOrganization, getOrganizations, getOrganizationMembers, addOrganizationMember } from './api/client';

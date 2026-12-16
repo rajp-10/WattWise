@@ -4,6 +4,8 @@ import { Zap, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import './Login.css';
 
+const IS_DEV_PREVIEW = import.meta.env.DEV && import.meta.env.VITE_DEV_PREVIEW === 'true';
+
 export function LoginPage() {
   const { isAuthenticated, isLoading: authLoading, login } = useAuth();
   const [email, setEmail] = useState('');
@@ -56,7 +58,7 @@ export function LoginPage() {
           </div>
           <h1 className="login__wordmark">WattWise</h1>
           <p className="login__tagline">
-            Smart Building Energy Optimization
+            Intelligent Energy Monitoring & Optimization
           </p>
         </div>
 
@@ -128,10 +130,14 @@ export function LoginPage() {
           </button>
         </form>
 
-        {/* Backend status indicator */}
-        <div className="login__status-hint">
-          <span>Backend authentication required</span>
-        </div>
+        {/* Dev preview note - shown only in local dev preview mode */}
+        {IS_DEV_PREVIEW && (
+          <div className="login__dev-preview">
+            <span>
+              Dev preview mode: navigating to dashboard without backend authentication
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

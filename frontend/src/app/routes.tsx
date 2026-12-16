@@ -14,7 +14,8 @@ import { SchedulesPage } from '@/pages/Schedules';
 import { AnalyticsPage } from '@/pages/Analytics';
 import { VerificationPage } from '@/pages/Verification';
 import { ReportsPage } from '@/pages/Reports';
-import { PlaceholderPage } from '@/components/common/PlaceholderPage';
+import { AuditLogPage } from '@/pages/AuditLog';
+import { SettingsPage } from '@/pages/Settings';
 import { AuthGuard } from './AuthGuard';
 
 const protectedRoutes: RouteObject[] = [
@@ -56,21 +57,11 @@ const protectedRoutes: RouteObject[] = [
   },
   {
     path: 'audit',
-    element: (
-      <PlaceholderPage
-        title="Audit Log"
-        description="Audit history coming in Milestone 5."
-      />
-    ),
+    element: <AuditLogPage />,
   },
   {
     path: 'settings',
-    element: (
-      <PlaceholderPage
-        title="Settings"
-        description="Application settings coming in a future milestone."
-      />
-    ),
+    element: <SettingsPage />,
   },
 ];
 

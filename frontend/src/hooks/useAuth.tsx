@@ -4,148 +4,225 @@ import {
   useState,
   useCallback,
   useEffect,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { AdminUser, AuthState } from '@/types';
+import {
+  apiClient,
+  clearApiAuthConfig,
+  configureApiAuth,
+  login as loginRequest,
+  logout as logoutRequest,
+  refreshToken as refreshTokenRequest,
+  register as registerRequest,
+} from '@/services/api/client';
 
 /* ============================================================
-   Authentication Context
-   ============================================================
-   Connects to backend authentication API.
-   Session persisted in localStorage with token.
-   Falls back to clear unauthenticated state when backend unavailable.
+   Authentication Context — WattWise Frontend (contract v0.1)
+   - Only the access token is kept in JavaScript memory.
+   - The refresh token is an HttpOnly cookie managed by the
+     browser; its value is never read or stored here.
+   - The user profile is fetched via GET /users/me after
+     login, registration, and session restoration.
    ============================================================ */
 
-const SESSION_KEY = 'wattwise_auth_token';
-const USER_KEY = 'wattwise_user';
+type AuthResult = { success: boolean; error?: string };
 
 interface AuthContextValue extends AuthState {
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (fullName: string, email: string, password: string) => Promise<AuthResult>;
   logout: () => void;
+  refreshAuth: () => Promise<boolean>;
+  getAuthHeaders: () => Record<string, string>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({
+  const [authState, setAuthState] = useState<AuthState>({
     user: null,
     isAuthenticated: false,
     isLoading: true,
   });
 
-  // Check for existing session on mount
-  useEffect(() => {
-    const token = localStorage.getItem(SESSION_KEY);
-    const userStr = localStorage.getItem(USER_KEY);
+  // Access token lives only in this ref (memory), never in storage.
+  const accessTokenRef = useRef<string | null>(null);
+  // Guards against stale async results overwriting cleared auth state.
+  const authEpochRef = useRef(0);
+  // Single in-flight refresh promise shared by concurrent callers.
+  const pendingRefreshRef = useRef<Promise<boolean> | null>(null);
 
-    if (token && userStr) {
-      try {
-        const user = JSON.parse(userStr) as AdminUser;
-        // Validate token with backend
-        validateSession(token)
-          .then((valid) => {
-            if (valid) {
-              setState({
-                user,
-                isAuthenticated: true,
-                isLoading: false,
-              });
-            } else {
-              // Token invalid, clear storage
-              localStorage.removeItem(SESSION_KEY);
-              localStorage.removeItem(USER_KEY);
-              setState({ user: null, isAuthenticated: false, isLoading: false });
-            }
-          })
-          .catch(() => {
-            // Backend unavailable - clear session for security
-            localStorage.removeItem(SESSION_KEY);
-            localStorage.removeItem(USER_KEY);
-            setState({ user: null, isAuthenticated: false, isLoading: false });
-          });
-      } catch {
-        localStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem(USER_KEY);
-        setState({ user: null, isAuthenticated: false, isLoading: false });
-      }
-    } else {
-      setState((prev) => ({ ...prev, isLoading: false }));
-    }
+  const clearAuthState = useCallback(() => {
+    authEpochRef.current += 1;
+    accessTokenRef.current = null;
+    setAuthState({ user: null, isAuthenticated: false, isLoading: false });
   }, []);
 
-  const validateSession = async (token: string): Promise<boolean> => {
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/auth/validate`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      return response.ok;
-    } catch {
-      return false;
+  // Fetch the profile for the current access token and mark authenticated.
+  const fetchCurrentUser = useCallback(async (): Promise<AdminUser | null> => {
+    const epoch = authEpochRef.current;
+    const response = await apiClient.get<AdminUser>('/users/me');
+    if (!response.data || epoch !== authEpochRef.current) {
+      return null;
     }
-  };
+    setAuthState({ user: response.data, isAuthenticated: true, isLoading: false });
+    return response.data;
+  }, []);
 
-  const login = useCallback(
-    async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-      setState((prev) => ({ ...prev, isLoading: true }));
+  // Refresh the access token using the HttpOnly cookie.
+  // Concurrent callers share one in-flight request.
+  const refreshAccessToken = useCallback(async (): Promise<boolean> => {
+    if (pendingRefreshRef.current) {
+      return pendingRefreshRef.current;
+    }
+
+    const epoch = authEpochRef.current;
+    const promise = (async (): Promise<boolean> => {
+      const response = await refreshTokenRequest();
+      const token = response.data?.accessToken;
+      if (!response.error && token) {
+        // Ignore the result if auth state was cleared/changed meanwhile.
+        if (epoch !== authEpochRef.current) return false;
+        accessTokenRef.current = token;
+        return true;
+      }
+      if (epoch === authEpochRef.current) {
+        clearAuthState();
+      }
+      return false;
+    })();
+
+    pendingRefreshRef.current = promise;
+    try {
+      return await promise;
+    } finally {
+      if (pendingRefreshRef.current === promise) {
+        pendingRefreshRef.current = null;
+      }
+    }
+  }, [clearAuthState]);
+
+  // Wire the API client to this context: Bearer token injection,
+  // single-retry after a successful refresh, and auth-failure clearing.
+  useEffect(() => {
+    configureApiAuth({
+      getAccessToken: () => accessTokenRef.current,
+      refreshAccessToken,
+      onAuthFailure: clearAuthState,
+    });
+    return () => clearApiAuthConfig();
+  }, [refreshAccessToken, clearAuthState]);
+
+  // Restore the session on mount via the refresh cookie + /users/me.
+  // Runs even when no access token is in memory (e.g. after a page reload).
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      const refreshed = await refreshAccessToken();
+      if (cancelled) return;
+      if (!refreshed) {
+        setAuthState({ user: null, isAuthenticated: false, isLoading: false });
+        return;
+      }
+      const profile = await fetchCurrentUser();
+      if (!cancelled && !profile) {
+        setAuthState({ user: null, isAuthenticated: false, isLoading: false });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshAccessToken, fetchCurrentUser]);
+
+  // Shared flow for login/registration: store the access token in
+  // memory, then load the profile from /users/me.
+  const authenticate = useCallback(
+    async (
+      request: () => Promise<{ data: { accessToken: string } | null; error: string | null }>,
+      fallbackError: string,
+    ): Promise<AuthResult> => {
+      authEpochRef.current += 1;
+      accessTokenRef.current = null;
+      pendingRefreshRef.current = null;
+      setAuthState({ user: null, isAuthenticated: false, isLoading: true });
 
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: data.error || 'Invalid email or password.' };
+        const response = await request();
+        const token = response.data?.accessToken;
+        if (response.error || !token) {
+          clearAuthState();
+          return { success: false, error: response.error ?? fallbackError };
         }
 
-        // Store token and user
-        localStorage.setItem(SESSION_KEY, data.token);
-        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-
-        setState({
-          user: data.user,
-          isAuthenticated: true,
-          isLoading: false,
-        });
-
+        accessTokenRef.current = token;
+        const profile = await fetchCurrentUser();
+        if (!profile) {
+          clearAuthState();
+          return { success: false, error: 'Could not load the authenticated user profile.' };
+        }
         return { success: true };
       } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : 'Authentication service unavailable';
-        setState({ user: null, isAuthenticated: false, isLoading: false });
-        return { success: false, error: errorMessage };
+        clearAuthState();
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : 'Authentication service unavailable',
+        };
       }
     },
-    [],
+    [clearAuthState, fetchCurrentUser],
+  );
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<AuthResult> =>
+      authenticate(() => loginRequest(email, password), 'Invalid email or password.'),
+    [authenticate],
+  );
+
+  const register = useCallback(
+    async (fullName: string, email: string, password: string): Promise<AuthResult> =>
+      authenticate(
+        () => registerRequest(fullName, email, password),
+        'Registration failed. Please try again.',
+      ),
+    [authenticate],
   );
 
   const logout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(USER_KEY);
-    setState({
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-    });
+    // Fire-and-forget server logout (clears the HttpOnly cookie),
+    // then drop all in-memory auth state.
+    void (async () => {
+      try {
+        await logoutRequest();
+      } catch {
+        // Server logout is best-effort; local state is cleared regardless.
+      } finally {
+        clearAuthState();
+      }
+    })();
+  }, [clearAuthState]);
+
+  const getAuthHeaders = useCallback((): Record<string, string> => {
+    const token = accessTokenRef.current;
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }, []);
 
-  return (
-    <AuthContext.Provider value={{ ...state, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  const value: AuthContextValue = {
+    ...authState,
+    login,
+    register,
+    logout,
+    refreshAuth: refreshAccessToken,
+    getAuthHeaders,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
+  return ctx;
 }

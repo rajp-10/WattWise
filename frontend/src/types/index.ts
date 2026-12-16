@@ -368,6 +368,42 @@ export interface AuditEntry {
   details: string;
 }
 
+// --- Audit Log Event ---
+export interface AuditLogEvent {
+  id: string;
+  timestamp: string;
+  user: string;
+  user_role: 'admin' | 'faculty' | 'student';
+  action_type: 'recommendation_approval' | 'schedule_modification' | 'equipment_command' | 'admin_action';
+  affected_resource: string;
+  outcome: 'success' | 'failed' | 'pending';
+  details?: string;
+}
+
+// --- Organization ---
+export type OrganizationRole = 'ADMIN' | 'OPERATOR' | 'ANALYST' | 'VIEWER';
+
+export interface Organization {
+  orgId: string;
+  orgName: string;
+}
+
+export interface OrganizationMember {
+  userId: string;
+  fullName: string;
+  email: string;
+  role: OrganizationRole;
+}
+
+export interface CreateOrganizationRequest {
+  orgName: string;
+}
+
+export interface AddMemberRequest {
+  email: string;
+  role: OrganizationRole;
+}
+
 // --- Dashboard Aggregates ---
 export interface DashboardMetrics {
   energyConsumedToday: number;

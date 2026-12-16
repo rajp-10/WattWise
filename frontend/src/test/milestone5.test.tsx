@@ -204,7 +204,16 @@ describe('Milestone 5: Energy Analytics & Historical Analysis', () => {
       expect(
         screen.getByRole('heading', { name: /energy analytics & historical analysis/i }),
       ).toBeInTheDocument();
-      expect(screen.getByText(/csit-cy department/i)).toBeInTheDocument();
+
+      // Scoped query within .analytics-header container to avoid duplicate match
+      // Analytics.tsx renders department.name at :159 inside .analytics-header subtitle
+      // and at :425 in alerts section (outside the header container)
+      const heading = screen.getByRole('heading', {
+        name: /energy analytics & historical analysis/i,
+      });
+      expect(
+        within(heading.closest('.analytics-header')!).getByText(/csit-cy department/i),
+      ).toBeInTheDocument();
     });
 
     it('renders KPI cards with values from mocked API response', async () => {

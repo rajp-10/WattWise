@@ -20,6 +20,10 @@ import {
   getCurrentDemand,
   checkBackendHealth,
   getDepartmentInventory,
+  getOrganizations,
+  getOrganizationMembers,
+  createOrganization,
+  addOrganizationMember,
 } from '@/services/api';
 import type {
   Recommendation,
@@ -30,6 +34,7 @@ import type {
   AggregationInterval,
   Alert,
   Department,
+  OrganizationRole,
 } from '@/types';
 
 // ============================================================
@@ -248,6 +253,37 @@ export function useActivities(limit?: number) {
 }
 
 // ============================================================
+// Audit Logs — Backend endpoint not confirmed
+// ============================================================
+
+export function useAuditLogs(_filters?: {
+  user_role?: 'admin' | 'faculty' | 'student';
+  action_type?:
+    | 'recommendation_approval'
+    | 'schedule_modification'
+    | 'equipment_command'
+    | 'admin_action';
+  outcome?:
+    | 'success'
+    | 'failed'
+    | 'pending';
+  search?: string;
+}) {
+  // Audit endpoint not implemented in backend — return explicitly unavailable
+  return useQuery({
+    queryKey: ['audit-logs'],
+    queryFn: async () => ({
+      data: null,
+      error: null,
+      isLoading: false,
+      isUnavailable: true,
+    }),
+    staleTime: 60000,
+    retry: false,
+  });
+}
+
+// ============================================================
 // Verification / M&V - Operational Data
 // ============================================================
 
@@ -277,5 +313,51 @@ export function useReport(filters: ReportFilterOptions) {
 export function useExportReport() {
   return useMutation({
     mutationFn: (filters: ReportFilterOptions) => exportReportCsv(filters),
+  });
+}
+
+// ============================================================
+// Organization - Operational Data
+// ============================================================
+
+export function useOrganizations() {
+  return useQuery({
+    queryKey: ['organizations'],
+    queryFn: getOrganizations,
+    staleTime: 60000,
+    retry: 1,
+  });
+}
+
+export function useOrganizationMembers(orgId?: string) {
+  return useQuery({
+    queryKey: ['organization-members', orgId],
+    queryFn: () => getOrganizationMembers(orgId!),
+    enabled: !!orgId,
+    staleTime: 60000,
+    retry: 1,
+  });
+}
+
+export function useCreateOrganization() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orgName: string) => createOrganization(orgName),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organizations'] });
+    },
+  });
+}
+
+export function useAddOrganizationMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orgId, email, role }: { orgId: string; email: string; role: OrganizationRole }) =>
+      addOrganizationMember(orgId, email, role),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['organization-members', variables.orgId] });
+    },
   });
 }
