@@ -1,0 +1,732 @@
+openapi: 3.1.0
+info:
+  title: WattWise ML Service
+  description: Expected-energy prediction, validation, and anomaly detection service.
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - system
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /model/info:
+    get:
+      tags:
+      - system
+      summary: Model Info
+      operationId: model_info_model_info_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Model Info Model Info Get
+  /validate:
+    post:
+      tags:
+      - pipeline
+      summary: Validate Endpoint
+      operationId: validate_endpoint_validate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /predict:
+    post:
+      tags:
+      - inference
+      summary: Predict Endpoint
+      operationId: predict_endpoint_predict_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PredictRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /anomalies:
+    post:
+      tags:
+      - inference
+      summary: Anomalies Endpoint
+      operationId: anomalies_endpoint_anomalies_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnomalyRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnomalyResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /savings:
+    post:
+      tags:
+      - inference
+      summary: Savings Endpoint
+      operationId: savings_endpoint_savings_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AnomalyItem:
+      properties:
+        zone_id:
+          type: string
+          title: Zone Id
+        timestamp_utc:
+          type: string
+          title: Timestamp Utc
+        actual_energy_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Actual Energy Kwh
+        expected_energy_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Expected Energy Kwh
+        residual_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Residual Kwh
+        threshold_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Threshold Kwh
+        z_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Z Score
+        direction:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Direction
+        anomaly_status:
+          type: string
+          title: Anomaly Status
+        anomaly_detected:
+          type: boolean
+          title: Anomaly Detected
+        severity:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Severity
+        persistence_intervals:
+          type: integer
+          title: Persistence Intervals
+        data_quality:
+          type: string
+          title: Data Quality
+        data_quality_reasons:
+          items:
+            type: string
+          type: array
+          title: Data Quality Reasons
+        model_used:
+          type: string
+          title: Model Used
+        prediction_status:
+          type: string
+          title: Prediction Status
+        evidence:
+          items:
+            type: string
+          type: array
+          title: Evidence
+      type: object
+      required:
+      - zone_id
+      - timestamp_utc
+      - actual_energy_kwh
+      - expected_energy_kwh
+      - residual_kwh
+      - threshold_kwh
+      - z_score
+      - direction
+      - anomaly_status
+      - anomaly_detected
+      - severity
+      - persistence_intervals
+      - data_quality
+      - data_quality_reasons
+      - model_used
+      - prediction_status
+      - evidence
+      title: AnomalyItem
+    AnomalyOptions:
+      properties:
+        z_threshold:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Z Threshold
+          default: 4.0
+        min_abs_residual_kwh:
+          type: number
+          minimum: 0.0
+          title: Min Abs Residual Kwh
+          default: 0.75
+        min_rel_residual:
+          type: number
+          minimum: 0.0
+          title: Min Rel Residual
+          default: 0.2
+        min_persistence_intervals:
+          type: integer
+          minimum: 1.0
+          title: Min Persistence Intervals
+          default: 2
+        flag_below_expected:
+          type: boolean
+          title: Flag Below Expected
+          default: false
+      type: object
+      title: AnomalyOptions
+      description: Optional runtime overrides for anomaly detection thresholds.
+    AnomalyRequest:
+      properties:
+        readings:
+          items:
+            $ref: '#/components/schemas/ReadingInput'
+          type: array
+          maxItems: 20000
+          minItems: 1
+          title: Readings
+        config:
+          $ref: '#/components/schemas/AnomalyOptions'
+        with_evidence:
+          type: boolean
+          title: With Evidence
+          default: true
+      type: object
+      required:
+      - readings
+      title: AnomalyRequest
+    AnomalyResponse:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        model_version:
+          type: string
+          title: Model Version
+        data_classification:
+          type: string
+          title: Data Classification
+        summary:
+          additionalProperties: true
+          type: object
+          title: Summary
+        dataset_issues:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Dataset Issues
+        results:
+          items:
+            $ref: '#/components/schemas/AnomalyItem'
+          type: array
+          title: Results
+      type: object
+      required:
+      - request_id
+      - model_version
+      - data_classification
+      - summary
+      - dataset_issues
+      - results
+      title: AnomalyResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+        model_loaded:
+          type: boolean
+          title: Model Loaded
+        model_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model Version
+        data_classification:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Data Classification
+        zones:
+          items:
+            type: string
+          type: array
+          title: Zones
+      type: object
+      required:
+      - status
+      - model_loaded
+      - model_version
+      - data_classification
+      - zones
+      title: HealthResponse
+    PredictRequest:
+      properties:
+        readings:
+          items:
+            $ref: '#/components/schemas/ReadingInput'
+          type: array
+          maxItems: 20000
+          minItems: 1
+          title: Readings
+      type: object
+      required:
+      - readings
+      title: PredictRequest
+    PredictResponse:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        model_version:
+          type: string
+          title: Model Version
+        data_classification:
+          type: string
+          title: Data Classification
+        count:
+          type: integer
+          title: Count
+        predictions:
+          items:
+            $ref: '#/components/schemas/PredictionItem'
+          type: array
+          title: Predictions
+      type: object
+      required:
+      - request_id
+      - model_version
+      - data_classification
+      - count
+      - predictions
+      title: PredictResponse
+    PredictionItem:
+      properties:
+        zone_id:
+          type: string
+          title: Zone Id
+        timestamp_utc:
+          type: string
+          title: Timestamp Utc
+        expected_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Expected Kwh
+        residual_scale_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Residual Scale Kwh
+        model_used:
+          type: string
+          title: Model Used
+        prediction_status:
+          type: string
+          title: Prediction Status
+        data_quality:
+          type: string
+          title: Data Quality
+        data_quality_reasons:
+          items:
+            type: string
+          type: array
+          title: Data Quality Reasons
+      type: object
+      required:
+      - zone_id
+      - timestamp_utc
+      - expected_kwh
+      - residual_scale_kwh
+      - model_used
+      - prediction_status
+      - data_quality
+      - data_quality_reasons
+      title: PredictionItem
+    ReadingInput:
+      properties:
+        zone_id:
+          type: string
+          minLength: 1
+          title: Zone Id
+          description: Zone identifier, e.g. ZONE-LAB-101
+        timestamp_utc:
+          type: string
+          minLength: 1
+          title: Timestamp Utc
+          description: Interval-END ISO-8601 UTC timestamp
+        interval_minutes:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Interval Minutes
+          default: 60
+        energy_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Energy Kwh
+          description: Actual interval energy in kWh (optional for /predict)
+        occupancy_count:
+          anyOf:
+          - anyOf:
+            - type: integer
+            - type: number
+            ge: 0
+          - type: 'null'
+          title: Occupancy Count
+          default: 0
+        outdoor_temp_c:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Outdoor Temp C
+          description: Outdoor dry-bulb temperature in degC
+        outdoor_humidity_pct:
+          anyOf:
+          - type: number
+            maximum: 100.0
+            minimum: 0.0
+          - type: 'null'
+          title: Outdoor Humidity Pct
+        is_holiday:
+          type: boolean
+          title: Is Holiday
+          default: false
+        schedule_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Schedule State
+        hvac_mode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Hvac Mode
+        equipment_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Equipment State
+        lighting_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lighting State
+        indoor_temp_c:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Indoor Temp C
+        setpoint_temp_c:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Setpoint Temp C
+        data_quality_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Data Quality Flag
+          default: VALID
+      type: object
+      required:
+      - zone_id
+      - timestamp_utc
+      - outdoor_temp_c
+      title: ReadingInput
+      description: Single interval reading payload (interval-END UTC timestamp).
+    SavingsRequest:
+      properties:
+        readings:
+          items:
+            $ref: '#/components/schemas/ReadingInput'
+          type: array
+          maxItems: 20000
+          minItems: 1
+          title: Readings
+        confidence_level:
+          type: number
+          exclusiveMaximum: 0.999
+          minimum: 0.5
+          title: Confidence Level
+          default: 0.9
+        min_scoreable_intervals:
+          type: integer
+          minimum: 1.0
+          title: Min Scoreable Intervals
+          default: 24
+        autocorrelation_rho:
+          type: number
+          maximum: 0.9
+          minimum: 0.0
+          title: Autocorrelation Rho
+          default: 0.45
+      type: object
+      required:
+      - readings
+      title: SavingsRequest
+    SavingsResponse:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        model_version:
+          type: string
+          title: Model Version
+        data_classification:
+          type: string
+          title: Data Classification
+        dataset_issues:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Dataset Issues
+        portfolio:
+          additionalProperties: true
+          type: object
+          title: Portfolio
+        zones:
+          items:
+            $ref: '#/components/schemas/ZoneSavingsItem'
+          type: array
+          title: Zones
+      type: object
+      required:
+      - request_id
+      - model_version
+      - data_classification
+      - dataset_issues
+      - portfolio
+      - zones
+      title: SavingsResponse
+    ValidateRequest:
+      properties:
+        readings:
+          items:
+            $ref: '#/components/schemas/ReadingInput'
+          type: array
+          maxItems: 20000
+          minItems: 1
+          title: Readings
+      type: object
+      required:
+      - readings
+      title: ValidateRequest
+    ValidateResponse:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        is_clean:
+          type: boolean
+          title: Is Clean
+        summary:
+          additionalProperties: true
+          type: object
+          title: Summary
+        dataset_issues:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Dataset Issues
+      type: object
+      required:
+      - request_id
+      - is_clean
+      - summary
+      - dataset_issues
+      title: ValidateResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    ZoneSavingsItem:
+      properties:
+        zone_id:
+          type: string
+          title: Zone Id
+        total_intervals:
+          type: integer
+          title: Total Intervals
+        scoreable_intervals:
+          type: integer
+          title: Scoreable Intervals
+        excluded_intervals:
+          type: integer
+          title: Excluded Intervals
+        actual_kwh:
+          type: number
+          title: Actual Kwh
+        expected_kwh:
+          type: number
+          title: Expected Kwh
+        savings_kwh:
+          type: number
+          title: Savings Kwh
+        savings_pct:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Savings Pct
+        uncertainty_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Uncertainty Kwh
+        lower_bound_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lower Bound Kwh
+        upper_bound_kwh:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Upper Bound Kwh
+        fractional_savings_uncertainty_pct:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Fractional Savings Uncertainty Pct
+        confidence_level:
+          type: number
+          title: Confidence Level
+        status:
+          type: string
+          title: Status
+        summary:
+          type: string
+          title: Summary
+      type: object
+      required:
+      - zone_id
+      - total_intervals
+      - scoreable_intervals
+      - excluded_intervals
+      - actual_kwh
+      - expected_kwh
+      - savings_kwh
+      - savings_pct
+      - uncertainty_kwh
+      - lower_bound_kwh
+      - upper_bound_kwh
+      - fractional_savings_uncertainty_pct
+      - confidence_level
+      - status
+      - summary
+      title: ZoneSavingsItem
+servers:
+- url: http://localhost:8000
+  description: Local Python ML service (internal network only; called by Spring Boot)

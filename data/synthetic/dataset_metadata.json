@@ -1,0 +1,186 @@
+{
+  "is_synthetic": true,
+  "data_classification": "SYNTHETIC_SIMULATED_DATA",
+  "disclaimer": "100% synthetic simulation dataset generated for WattWise development and testing. Not measured building data and not verified real-world energy savings.",
+  "generator_version": "1.0.0",
+  "schema_version": "2.0.0-interval-end-frozen",
+  "random_seed": 42,
+  "organization_id": "ORG-DEMO-EDU",
+  "building_id": "BLD-ENG-01",
+  "timezone": "Asia/Kolkata",
+  "interval_minutes": 60,
+  "timestamp_convention": "INTERVAL_END_UTC",
+  "period_boundaries_utc": {
+    "first_interval_end_utc": "2024-12-31T19:30:00Z",
+    "last_baseline_end_utc": "2025-12-31T18:30:00Z",
+    "intervention_start_utc": "2025-12-31T19:30:00Z",
+    "last_interval_end_utc": "2026-03-31T18:30:00Z"
+  },
+  "csv_schemas": {
+    "zones_metadata.csv": [
+      "org_id",
+      "building_id",
+      "building_name",
+      "timezone",
+      "zone_id",
+      "zone_name",
+      "zone_type",
+      "floor_number",
+      "floor_area_sqm",
+      "max_occupancy",
+      "rated_hvac_kw",
+      "rated_lighting_kw",
+      "rated_equipment_kw",
+      "scheduled_open_local",
+      "scheduled_close_local"
+    ],
+    "energy_readings.csv": [
+      "zone_id",
+      "timestamp_utc",
+      "interval_minutes",
+      "energy_kwh",
+      "occupancy_count",
+      "schedule_state",
+      "hvac_mode",
+      "equipment_state",
+      "lighting_state",
+      "outdoor_temp_c",
+      "outdoor_humidity_pct",
+      "indoor_temp_c",
+      "setpoint_temp_c",
+      "is_holiday",
+      "data_quality_flag"
+    ],
+    "interventions.csv": [
+      "intervention_id",
+      "zone_id",
+      "measure_type",
+      "start_timestamp_utc",
+      "end_timestamp_utc",
+      "is_simulated",
+      "description"
+    ]
+  },
+  "summary_statistics": {
+    "row_counts": {
+      "zones_metadata": 6,
+      "energy_readings": 65520,
+      "interventions": 2
+    },
+    "zone_count": 6,
+    "date_range_utc": {
+      "first_interval_end_utc": "2024-12-31T19:30:00Z",
+      "last_interval_end_utc": "2026-03-31T18:30:00Z"
+    },
+    "missing_values_per_column": {
+      "zone_id": 0,
+      "timestamp_utc": 0,
+      "interval_minutes": 0,
+      "energy_kwh": 0,
+      "occupancy_count": 0,
+      "schedule_state": 0,
+      "hvac_mode": 0,
+      "equipment_state": 0,
+      "lighting_state": 0,
+      "outdoor_temp_c": 0,
+      "outdoor_humidity_pct": 0,
+      "indoor_temp_c": 0,
+      "setpoint_temp_c": 0,
+      "is_holiday": 0,
+      "data_quality_flag": 0
+    },
+    "total_missing_values": 0,
+    "duplicate_readings": 0,
+    "energy_kwh_stats": {
+      "min": 0.096,
+      "max": 42.3768,
+      "mean": 4.7557,
+      "median": 2.4351,
+      "std": 7.3678,
+      "total_kwh": 311590.3432
+    },
+    "occupancy_stats": {
+      "min": 0,
+      "max": 60,
+      "mean": 5.91,
+      "median": 0.0,
+      "zero_occupancy_rows": 46983,
+      "nonzero_occupancy_rows": 18537,
+      "p95": 38.0
+    },
+    "zone_wise_stats": {
+      "ZONE-CLS-201": {
+        "row_count": 10920,
+        "total_kwh": 26387.9301,
+        "min_kwh": 0.115,
+        "max_kwh": 15.4118,
+        "mean_kwh": 2.4165,
+        "median_kwh": 0.115,
+        "baseline_mean_kwh": 2.5282,
+        "reporting_mean_kwh": 1.9634,
+        "mean_occupancy": 9.01,
+        "max_occupancy_observed": 60
+      },
+      "ZONE-CLS-202": {
+        "row_count": 10920,
+        "total_kwh": 22736.4943,
+        "min_kwh": 0.096,
+        "max_kwh": 13.2,
+        "mean_kwh": 2.0821,
+        "median_kwh": 0.096,
+        "baseline_mean_kwh": 2.1488,
+        "reporting_mean_kwh": 1.8116,
+        "mean_occupancy": 6.74,
+        "max_occupancy_observed": 45
+      },
+      "ZONE-LAB-101": {
+        "row_count": 10920,
+        "total_kwh": 114954.9723,
+        "min_kwh": 1.3017,
+        "max_kwh": 42.3768,
+        "mean_kwh": 10.527,
+        "median_kwh": 3.695,
+        "baseline_mean_kwh": 10.8861,
+        "reporting_mean_kwh": 9.0709,
+        "mean_occupancy": 8.85,
+        "max_occupancy_observed": 50
+      },
+      "ZONE-LAB-102": {
+        "row_count": 10920,
+        "total_kwh": 98173.9758,
+        "min_kwh": 2.8135,
+        "max_kwh": 34.7423,
+        "mean_kwh": 8.9903,
+        "median_kwh": 3.0317,
+        "baseline_mean_kwh": 8.9869,
+        "reporting_mean_kwh": 9.0039,
+        "mean_occupancy": 7.13,
+        "max_occupancy_observed": 40
+      },
+      "ZONE-OFF-301": {
+        "row_count": 10920,
+        "total_kwh": 27040.2449,
+        "min_kwh": 0.339,
+        "max_kwh": 13.0327,
+        "mean_kwh": 2.4762,
+        "median_kwh": 0.5483,
+        "baseline_mean_kwh": 2.5152,
+        "reporting_mean_kwh": 2.3181,
+        "mean_occupancy": 2.02,
+        "max_occupancy_observed": 12
+      },
+      "ZONE-OFF-302": {
+        "row_count": 10920,
+        "total_kwh": 22296.7258,
+        "min_kwh": 0.286,
+        "max_kwh": 10.6471,
+        "mean_kwh": 2.0418,
+        "median_kwh": 0.4629,
+        "baseline_mean_kwh": 2.07,
+        "reporting_mean_kwh": 1.9276,
+        "mean_occupancy": 1.67,
+        "max_occupancy_observed": 10
+      }
+    }
+  }
+}

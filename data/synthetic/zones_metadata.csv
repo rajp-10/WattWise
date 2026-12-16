@@ -1,0 +1,7 @@
+org_id,building_id,building_name,timezone,zone_id,zone_name,zone_type,floor_number,floor_area_sqm,max_occupancy,rated_hvac_kw,rated_lighting_kw,rated_equipment_kw,scheduled_open_local,scheduled_close_local
+ORG-DEMO-EDU,BLD-ENG-01,Engineering Block A,Asia/Kolkata,ZONE-CLS-201,Lecture Hall 201,CLASSROOM,2,110.0,60,14.0,2.0,2.5,08:00,17:00
+ORG-DEMO-EDU,BLD-ENG-01,Engineering Block A,Asia/Kolkata,ZONE-CLS-202,Seminar Classroom 202,CLASSROOM,2,95.0,45,12.0,1.8,2.0,08:00,17:00
+ORG-DEMO-EDU,BLD-ENG-01,Engineering Block A,Asia/Kolkata,ZONE-LAB-101,CS Computing Lab 101,COMPUTER_LAB,1,140.0,50,18.0,2.8,22.0,08:00,19:00
+ORG-DEMO-EDU,BLD-ENG-01,Engineering Block A,Asia/Kolkata,ZONE-LAB-102,AI & Systems Lab 102,COMPUTER_LAB,1,120.0,40,15.0,2.4,18.0,08:00,19:00
+ORG-DEMO-EDU,BLD-ENG-01,Engineering Block A,Asia/Kolkata,ZONE-OFF-301,Faculty Wing A Offices 301,FACULTY_OFFICE,3,75.0,12,7.5,1.2,4.5,09:00,18:00
+ORG-DEMO-EDU,BLD-ENG-01,Engineering Block A,Asia/Kolkata,ZONE-OFF-302,Faculty Wing B Offices 302,FACULTY_OFFICE,3,60.0,10,6.0,1.0,3.8,09:00,18:00
