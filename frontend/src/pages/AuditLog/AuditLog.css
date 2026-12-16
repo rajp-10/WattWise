@@ -1,0 +1,521 @@
+/* Audit Log Page Styles */
+:root {
+  --color-primary: #1890ff;
+  --color-success: #52c41a;
+  --color-failed: #f5222d;
+  --color-warning: #faad14;
+  --color-info: #1890ff;
+  --color-secondary: #8c8c8c;
+}
+
+/* Audit Page Layout */
+.audit-page {
+  min-height: 100vh;
+  background-color: #f5f7fa;
+}
+
+.audit-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #dcdfe6;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.audit-header__left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audit-header__title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin: 0;
+}
+
+.audit-header__subtitle {
+  font-size: 14px;
+  color: #909399;
+  margin: 0;
+}
+
+.audit-header__actions {
+  margin-left: auto;
+  align-self: center;
+}
+
+.btn-icon {
+  padding: 6px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #606266;
+  transition: border-color 0.2s;
+}
+
+.btn-icon:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.btn-icon:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+}
+
+/* Toolbar */
+.audit-toolbar {
+  padding: 20px 24px;
+  background: white;
+  border-bottom: 1px solid #dcdfe6;
+}
+
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.toolbar-label {
+  font-size: 13px;
+  color: #606266;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+.toolbar-select,
+.toolbar-input {
+  font-size: 14px;
+  padding: 6px 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: white;
+  color: #1f2d3d;
+  min-width: 180px;
+}
+
+.toolbar-select:focus,
+.toolbar-input:focus {
+  outline: none;
+  border-color: #409eff;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.15);
+}
+
+/* Summary Strip */
+.audit-summary-strip {
+  padding: 20px 24px;
+  background: white;
+  border-bottom: 1px solid #dcdfe6;
+}
+
+.audit-metric-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: #f0f2f5;
+  border-radius: 6px;
+  min-width: 100px;
+  margin-right: 12px;
+}
+
+.metric-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin-bottom: 4px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-sub {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 2px;
+}
+
+.audit-metric-card--success .metric-value {
+  color: var(--color-success);
+}
+
+.audit-metric-card--failed .metric-value {
+  color: var(--color-failed);
+}
+
+/* Audit Table */
+.audit-table-container {
+  padding: 20px 24px;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.audit-table th,
+.audit-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #dcdfe6;
+  font-size: 13px;
+  color: #606266;
+}
+
+.audit-table th {
+  background: #fafafa;
+  font-weight: 500;
+  color: #909399;
+  text-align: left;
+}
+
+.audit-table__row {
+  transition: background-color 0.15s;
+}
+
+.audit-table__row:hover {
+  background-color: #fafafa;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  color: white;
+  text-transform: uppercase;
+}
+
+.role-badge--admin {
+  background-color: #ff5959;
+}
+
+.role-badge--faculty {
+  background-color: #1890ff;
+}
+
+.role-badge--student {
+  background-color: #52c41a;
+}
+
+.action-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 4px;
+  color: white;
+}
+
+.action-badge--success {
+  background-color: #52c41a;
+}
+
+.action-badge--warning {
+  background-color: #faad14;
+}
+
+.action-badge--info {
+  background-color: #1890ff;
+}
+
+.action-badge--secondary {
+  background-color: #8c8c8c;
+}
+
+.outcome-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  color: white;
+}
+
+.outcome-badge--success {
+  background-color: #52c41a;
+}
+
+.outcome-badge--failed {
+  background-color: #f5222d;
+}
+
+.outcome-badge--pending {
+  background-color: #f5a623;
+}
+
+th.text-right {
+  text-align: right !important;
+}
+
+/* Empty States */
+.empty-state-banner {
+  text-align: center;
+  padding: 60px 24px;
+  color: #909399;
+}
+
+.empty-state-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  opacity: 0.5;
+}
+
+.empty-state-banner h3 {
+  font-size: 16px;
+  color: #1f2d3d;
+  margin-bottom: 8px;
+}
+
+.empty-state-banner p {
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Loading State */
+.loading-state {
+  padding: 40px 24px;
+  text-align: center;
+  color: #909399;
+}
+
+/* Error State */
+.error-state {
+  padding: 20px 24px;
+  color: #f5222d;
+}
+
+/* Pagination */
+.audit-pagination {
+  padding: 20px 24px;
+  background: white;
+  border-top: 1px solid #dcdfe6;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pagination-btn {
+  padding: 6px 12px;
+  border: 1px solid #dcdfe6;
+  background: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #606266;
+  transition: all 0.2s;
+}
+
+.pagination-btn:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.pagination-btn:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  margin: 0 16px;
+  font-size: 13px;
+  color: #606266;
+}
+
+/* Modal */
+.audit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.audit-modal {
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  background: white;
+  border-radius: 6px;
+  overflow: hidden;
+  animation: modalIn 0.2s ease-out;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.audit-modal__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #dcdfe6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.audit-modal__tag {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #909399;
+}
+
+.audit-modal__title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin: 0;
+}
+
+.btn-close-modal {
+  padding: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #909399;
+}
+
+.btn-close-modal:focus-visible {
+  outline: 2px solid #909399;
+  outline-offset: 2px;
+}
+
+.audit-modal__body {
+  padding: 20px;
+}
+
+.audit-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+  margin-bottom: 24px;
+}
+
+.audit-info-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #909399;
+  margin-bottom: 4px;
+}
+
+.info-value {
+  font-size: 14px;
+  color: #1f2d3d;
+  word-break: break-word;
+}
+
+.info-value.font-semibold {
+  font-weight: 600;
+}
+
+.audit-info-grid > div:last-child {
+  grid-column: span 2;
+}
+
+.audit-modal__footer {
+  padding: 16px 20px;
+  border-top: 1px solid #dcdfe6;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: #fafafa;
+}
+
+.footer-disclaimer {
+  font-size: 11px;
+  color: #909399;
+  margin: 0;
+}
+
+.btn-modal-close {
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-modal-close:hover {
+  background: #409eff;
+  border-color: #409eff;
+}
+
+/* Table Empty Cells */
+.table-empty-cell {
+  text-align: center;
+  padding: 40px 20px;
+  color: #909399;
+  font-size: 14px;
+}
+
+.table-empty-cell--error {
+  color: #f5222d;
+}
+
+/* Inspect button in table */
+.btn-inspect-audit {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--color-primary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-inspect-audit span {
+  margin-right: 4px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .audit-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-toolbar {
+    padding: 16px;
+  }
+
+  .toolbar-group {
+    gap: 8px;
+  }
+
+  .toolbar-select,
+  .toolbar-input {
+    min-width: auto;
+    flex: 1;
+  }
+
+  .audit-pagination {
+    justify-content: center;
+  }
+
+  .pagination-info {
+    margin: 0 8px;
+  }
+}

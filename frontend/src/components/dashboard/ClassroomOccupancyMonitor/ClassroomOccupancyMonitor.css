@@ -1,0 +1,630 @@
+/* ============================================================
+   Classroom IoT Occupancy & HVAC Telemetry Monitor Styles
+   WattWise Design System - CSS Modules
+   ============================================================ */
+
+.occupancy-monitor {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.occupancy-monitor__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.occupancy-monitor__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.occupancy-monitor__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.occupancy-monitor__icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.occupancy-monitor__subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.occupancy-monitor__badges {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.badge--info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.badge--primary {
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+}
+
+.badge--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* Controls */
+.occupancy-monitor__controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  align-items: end;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.control-group--status {
+  min-width: 200px;
+}
+
+.control-group--refresh {
+  min-width: 180px;
+}
+
+.control-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.control-select {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.control-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-focus);
+}
+
+/* Status Display */
+.status-display {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+}
+
+.status--occupied {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status--vacant {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.status-energy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.status-hvac {
+  display: flex;
+  align-items: center;
+}
+
+.hvac-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.hvac-badge.active {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.hvac-badge.idle {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.hvac-badge.setback {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+/* Refresh Button */
+.btn-refresh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-refresh:hover:not(:disabled) {
+  background: var(--color-bg-secondary);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-refresh:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-refresh .spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.last-updated {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Telemetry Card */
+.occupancy-monitor__telemetry-card {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.telemetry-card__title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 var(--space-3);
+}
+
+.telemetry-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.telemetry-item--primary {
+  grid-column: span 2;
+}
+
+.telemetry-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.telemetry-value {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.telemetry-value.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Mono', monospace;
+}
+
+.telemetry-value.font-semibold {
+  font-weight: 600;
+}
+
+.telemetry-value--energy {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.variance--positive {
+  color: var(--color-warning);
+}
+
+.variance--negative {
+  color: var(--color-success);
+}
+
+.schedule--active {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.schedule--inactive {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.pir-active {
+  color: var(--color-success);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pir-inactive {
+  color: var(--color-warning);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.connection-status.connected {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.connection-status.degraded {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.connection-status.disconnected {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+/* Action Buttons */
+.occupancy-monitor__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.btn-check-waste,
+.btn-toggle-live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-check-waste {
+  background: var(--color-warning);
+  color: white;
+  box-shadow: 0 2px 8px rgba(var(--color-warning-rgb), 0.3);
+}
+
+.btn-check-waste:hover:not(:disabled) {
+  background: var(--color-warning-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(var(--color-warning-rgb), 0.4);
+}
+
+.btn-toggle-live {
+  background: var(--color-primary);
+  color: white;
+  box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.3);
+}
+
+.btn-toggle-live:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(var(--color-primary-rgb), 0.4);
+}
+
+.btn-icon {
+  flex-shrink: 0;
+}
+
+.btn-hint {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* Business Logic Explanation */
+.occupancy-monitor__logic {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.logic-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 var(--space-4);
+}
+
+.logic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+
+.logic-card {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.logic-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.logic-card--alert {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+}
+
+.logic-card--ok {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+}
+
+.logic-card--info {
+  border-color: var(--color-info-border);
+  background: var(--color-info-bg);
+}
+
+.logic-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+}
+
+.logic-card--alert .logic-card__icon {
+  background: var(--color-warning);
+  color: white;
+}
+
+.logic-card--ok .logic-card__icon {
+  background: var(--color-success);
+  color: white;
+}
+
+.logic-card--info .logic-card__icon {
+  background: var(--color-info);
+  color: white;
+}
+
+.logic-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.logic-card__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.logic-card__result {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.logic-card--alert .logic-card__result {
+  color: var(--color-warning);
+}
+
+.logic-card--ok .logic-card__result {
+  color: var(--color-success);
+}
+
+.logic-card--info .logic-card__result {
+  color: var(--color-info);
+}
+
+.logic-card__desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Integration Readiness Notice */
+.occupancy-monitor__integration-note {
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-md);
+}
+
+.integration-note__title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-info);
+  margin: 0 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.integration-note__list {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  font-size: var(--font-size-xs);
+  line-height: 1.8;
+  color: var(--color-text-secondary);
+}
+
+.integration-note__list code {
+  background: var(--color-surface);
+  padding: 0.1em 0.4em;
+  border-radius: var(--radius-sm);
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Mono', monospace;
+  font-size: 0.85em;
+}
+
+.integration-note__disclaimer {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .occupancy-monitor__controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .control-group--status {
+    grid-column: span 2;
+  }
+
+  .control-group--refresh {
+    grid-column: span 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .occupancy-monitor {
+    padding: var(--space-4);
+  }
+
+  .occupancy-monitor__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .control-group--status {
+    grid-column: span 1;
+  }
+
+  .control-group--refresh {
+    grid-column: span 1;
+  }
+
+  .telemetry-item--primary {
+    grid-column: span 1;
+  }
+
+  .telemetry-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logic-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .occupancy-monitor__actions {
+    flex-direction: column;
+  }
+
+  .btn-check-waste,
+  .btn-toggle-live {
+    width: 100%;
+    justify-content: center;
+  }
+}

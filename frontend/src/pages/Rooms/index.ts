@@ -1,0 +1,2 @@
+export { RoomsPage } from './Rooms';
+
