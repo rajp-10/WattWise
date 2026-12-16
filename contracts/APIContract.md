@@ -416,7 +416,25 @@ Recommendations are generated only from confirmed anomalies (`anomaly_status == 
 - `POST /api/v1/recommendations/{recommendationId}/reject` (`ADMIN` or `OPERATOR` only) — body `{ "reason": "..." }` (`@NotBlank`); transitions `PENDING` → `REJECTED`, writes `REJECTED` audit entry
 - `GET /api/v1/recommendations/{recommendationId}/audit` (any org member) — returns immutable chronological audit trail (`CREATED`, `APPROVED`, `REJECTED`)
 
-## 16. Current implementation status
+## 16. Phase 9 — Simulated Equipment Commands
+
+Only `APPROVED` recommendations can produce simulated commands (`is_simulated = TRUE` enforced in PostgreSQL; no real hardware control).
+
+- `POST /api/v1/recommendations/{recommendationId}/commands` (`ADMIN` or `OPERATOR` only) — body `{ "equipmentId": "uuid", "commandAction": "ENABLE_WORKSTATION_SLEEP | APPLY_HVAC_SETBACK" }`; validates zone ownership and policy-equipment alignment; creates `PENDING` command + `CREATED` audit log
+- `POST /api/v1/commands/{commandId}/simulate` (`ADMIN` or `OPERATOR` only) — transitions `PENDING` → `SIMULATED` (when equipment is `ACTIVE`) or `FAILED` (e.g. `MAINTENANCE`/`INACTIVE`), preventing duplicate execution (`409 Conflict`) and recording audit entry
+- `GET /api/v1/buildings/{buildingId}/commands?zoneId=&status=&page=0&size=20` (any org member) — paginated building command history
+- `GET /api/v1/commands/{commandId}` (any org member) — single command details
+- `GET /api/v1/commands/{commandId}/audit` (any org member) — immutable command audit trail
+
+## 17. Phase 11 — Counterfactual Savings Verification
+
+Integrates FastAPI `POST /savings` for reporting-period M&V with 90% uncertainty bounds. Cost savings are computed **only** when a positive `tariffPerKwh` is supplied (otherwise `estimatedCostSavings` is `null`).
+
+- `POST /api/v1/buildings/{buildingId}/savings/verify` (`ADMIN`, `OPERATOR`, `ANALYST`) — body `{ "reportingStartUtc", "reportingEndUtc", "interventionId"?, "baselineStartUtc"?, "baselineEndUtc"?, "confidenceLevel"?, "minScoreableIntervals"?, "autocorrelationRho"?, "tariffPerKwh"?, "currencyCode"? }`; idempotent per `(building_id, intervention_id, reporting_start_utc, reporting_end_utc, confidence_level, model_version)`
+- `GET /api/v1/buildings/{buildingId}/savings?page=0&size=20` (any org member) — paginated verification runs with per-zone breakdown
+- `GET /api/v1/savings/{verificationId}` (any org member) — single verification run with zone details
+
+## 18. Current implementation status
 
 | Capability | Status |
 |---|---|
@@ -435,6 +453,8 @@ Recommendations are generated only from confirmed anomalies (`anomaly_status == 
 | Energy analytics APIs | Implemented |
 | Python ML service integration | Implemented |
 | Recommendation generation, approval & audit | Implemented |
-| Counterfactual savings verification (`/savings`) | Future phase |
+| Simulated equipment commands & audit | Implemented |
+| React frontend integration (`frontend/`) | Implemented |
+| Counterfactual savings verification (`/savings`) | Implemented |
 
 **Contract rule:** If an endpoint is not listed as implemented, confirm with the backend owner before using it in frontend or ML development.
