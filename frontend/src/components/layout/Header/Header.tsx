@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Menu, Bell, X, BellOff, AlertCircle, CheckCircle, Info, Clock } from 'lucide-react';
 import { useWorkflow } from '@/context/WorkflowContext';
+import { useOrg } from '@/context/OrgContext';
 import { useAlerts, useActivities } from '@/hooks/useApi';
 import type { Alert, ActivityEvent } from '@/types';
 import './Header.css';
@@ -178,6 +179,15 @@ export function Header({ onMenuClick, onSidebarToggle, sidebarHidden }: HeaderPr
   const location = useLocation();
   const title = getPageTitle(location.pathname);
   const { activities: workflowActivities } = useWorkflow();
+  const {
+    organizations,
+    buildings,
+    selectedOrgId,
+    selectedBuildingId,
+    userRole,
+    setSelectedOrgId,
+    setSelectedBuildingId,
+  } = useOrg();
   const { data: alertsRes } = useAlerts({ status: 'active' });
   const { data: activitiesRes } = useActivities(20);
 
@@ -241,11 +251,46 @@ export function Header({ onMenuClick, onSidebarToggle, sidebarHidden }: HeaderPr
         )}
         <div className="header__title-group">
           <h1 className="header__title">{title}</h1>
-          <span className="header__context">CSIT-CY Department</span>
+          <span className="header__context">
+            {buildings.find((b) => b.buildingId === selectedBuildingId)?.buildingName ||
+              organizations.find((o) => o.orgId === selectedOrgId)?.orgName ||
+              'CSIT-CY Department'}
+            {userRole ? ` • ${userRole}` : ''}
+          </span>
         </div>
       </div>
 
       <div className="header__right">
+        {organizations.length > 0 && (
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginRight: '0.5rem' }}>
+            <select
+              aria-label="Select organization"
+              value={selectedOrgId ?? ''}
+              onChange={(e) => setSelectedOrgId(e.target.value)}
+              style={{ fontSize: '0.8rem', padding: '0.25rem 0.45rem', borderRadius: 6 }}
+            >
+              {organizations.map((o) => (
+                <option key={o.orgId} value={o.orgId}>
+                  {o.orgName || o.orgId}
+                </option>
+              ))}
+            </select>
+            {buildings.length > 0 && (
+              <select
+                aria-label="Select building"
+                value={selectedBuildingId ?? ''}
+                onChange={(e) => setSelectedBuildingId(e.target.value)}
+                style={{ fontSize: '0.8rem', padding: '0.25rem 0.45rem', borderRadius: 6 }}
+              >
+                {buildings.map((b) => (
+                  <option key={b.buildingId} value={b.buildingId}>
+                    {b.buildingName || b.buildingId}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
         <div className="header__updated">
           <span className="header__updated-label">Updated</span>
           <span className="header__updated-time">

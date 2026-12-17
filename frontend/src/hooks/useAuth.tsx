@@ -7,7 +7,26 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import type { AdminUser, AuthState } from '@/types';
+import type { AdminUser, AuthState, BackendUserProfile } from '@/types';
+
+export function mapUserProfile(raw: BackendUserProfile): AdminUser {
+  const email = (raw.email ?? '').trim();
+  const fullName = (raw.fullName ?? raw.name ?? '').trim();
+  const displayName = fullName || (email ? (email.split('@')[0] ?? '') : '') || 'User';
+  const normalizedRole =
+    typeof raw.role === 'string' &&
+    ['admin', 'operator', 'analyst', 'viewer'].includes(raw.role.toLowerCase())
+      ? (raw.role.toLowerCase() as AdminUser['role'])
+      : 'viewer';
+
+  return {
+    id: raw.userId ?? raw.id ?? '',
+    name: displayName,
+    fullName: fullName || displayName,
+    email,
+    role: normalizedRole,
+  };
+}
 import {
   apiClient,
   clearApiAuthConfig,
@@ -62,12 +81,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Fetch the profile for the current access token and mark authenticated.
   const fetchCurrentUser = useCallback(async (): Promise<AdminUser | null> => {
     const epoch = authEpochRef.current;
-    const response = await apiClient.get<AdminUser>('/users/me');
+    const response = await apiClient.get<BackendUserProfile>('/users/me');
     if (!response.data || epoch !== authEpochRef.current) {
       return null;
     }
-    setAuthState({ user: response.data, isAuthenticated: true, isLoading: false });
-    return response.data;
+    const mappedUser = mapUserProfile(response.data);
+    setAuthState({ user: mappedUser, isAuthenticated: true, isLoading: false });
+    return mappedUser;
   }, []);
 
   // Refresh the access token using the HttpOnly cookie.

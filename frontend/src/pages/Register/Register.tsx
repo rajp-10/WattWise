@@ -48,6 +48,8 @@ export function RegisterPage() {
 
     if (!trimmedName) {
       nextNameError = 'Enter your full name.';
+    } else if (trimmedName.length > 120) {
+      nextNameError = 'Full name must be 120 characters or fewer.';
     }
     if (!trimmedEmail) {
       nextEmailError = 'Enter your email address.';
@@ -56,6 +58,10 @@ export function RegisterPage() {
     }
     if (!password) {
       nextPasswordError = 'Enter your password.';
+    } else if (password.length < 12) {
+      nextPasswordError = 'Password must be at least 12 characters.';
+    } else if (password.length > 72) {
+      nextPasswordError = 'Password must be 72 characters or fewer.';
     }
     if (!confirmPassword) {
       nextConfirmError = 'Re-enter your password.';
@@ -176,7 +182,7 @@ export function RegisterPage() {
               setConfirmPasswordError('');
             }
           }}
-          placeholder="Create a password"
+          placeholder="At least 12 characters"
           autoComplete="new-password"
           disabled={isSubmitting}
           error={passwordError || undefined}

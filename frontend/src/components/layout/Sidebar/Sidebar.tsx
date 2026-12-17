@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOrg } from '@/context/OrgContext';
 import './Sidebar.css';
 
 interface SidebarProps {
@@ -38,7 +39,23 @@ const NAV_ITEMS = [
 
 export function Sidebar({ mobileOpen, onMobileToggle }: SidebarProps) {
   const { user, logout } = useAuth();
+  const { userRole } = useOrg();
   const location = useLocation();
+
+  const displayName =
+    (user?.name || user?.fullName || user?.email?.split('@')[0] || 'User').trim() || 'User';
+  const avatarInitial = displayName.charAt(0).toUpperCase() || 'U';
+  const roleLabelMap: Record<string, string> = {
+    ADMIN: 'Administrator',
+    OPERATOR: 'Operator',
+    ANALYST: 'Analyst',
+    VIEWER: 'Viewer',
+  };
+  const roleLabel = userRole
+    ? (roleLabelMap[userRole] ?? userRole)
+    : user?.role
+      ? (roleLabelMap[user.role.toUpperCase()] ?? 'Member')
+      : 'Member';
 
   return (
     <aside className="sidebar">
@@ -83,13 +100,13 @@ export function Sidebar({ mobileOpen, onMobileToggle }: SidebarProps) {
       {/* Footer */}
       <div className="sidebar__footer">
         {user && (
-          <div className="sidebar__user" title={user.email}>
+          <div className="sidebar__user" title={user.email || displayName}>
             <div className="sidebar__avatar">
-              {user.name.charAt(0).toUpperCase()}
+              {avatarInitial}
             </div>
             <div className="sidebar__user-info">
-              <span className="sidebar__user-name">{user.name}</span>
-              <span className="sidebar__user-role">Administrator</span>
+              <span className="sidebar__user-name">{displayName}</span>
+              <span className="sidebar__user-role">{roleLabel}</span>
             </div>
           </div>
         )}

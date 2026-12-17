@@ -1,6 +1,7 @@
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/hooks/useAuth';
+import { OrgProvider } from '@/context/OrgContext';
 import { WorkflowProvider } from '@/context/WorkflowContext';
 import { router } from '@/app/routes';
 
@@ -17,9 +18,11 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <WorkflowProvider>
-          <RouterProvider router={router} />
-        </WorkflowProvider>
+        <OrgProvider>
+          <WorkflowProvider>
+            <RouterProvider router={router} />
+          </WorkflowProvider>
+        </OrgProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

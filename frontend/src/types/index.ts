@@ -5,11 +5,21 @@
    ============================================================ */
 
 // --- Auth ---
+export interface BackendUserProfile {
+  userId?: string;
+  id?: string;
+  fullName?: string;
+  name?: string;
+  email?: string;
+  role?: OrganizationRole | 'admin' | 'operator' | 'analyst' | 'viewer';
+}
+
 export interface AdminUser {
   id: string;
   name: string;
+  fullName?: string;
   email: string;
-  role: 'admin';
+  role: 'admin' | 'operator' | 'analyst' | 'viewer';
 }
 
 export interface AuthState {
@@ -46,6 +56,17 @@ export interface Room {
   id: string;
   name: string;
   type: RoomType;
+  zoneCode?: string;
+  roomNumber?: string;
+  zoneType?: string;
+  buildingId?: string;
+  buildingName?: string;
+  floorNumber?: number | null;
+  floorName?: string | null;
+  floorAreaSqm?: number;
+  ratedHvacKw?: number;
+  ratedLightingKw?: number;
+  ratedEquipmentKw?: number;
   capacity: number;
   currentOccupancy: number;
   isOccupied: boolean;
@@ -64,6 +85,9 @@ export interface RoomEnergyRow {
   id: string;
   name: string;
   type: RoomType;
+  zoneCode?: string;
+  floorNumber?: number | null;
+  floorName?: string | null;
   occupancyCount: number;
   capacity: number;
   isOccupied: boolean;

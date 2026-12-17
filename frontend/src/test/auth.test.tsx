@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { LoginPage } from '@/pages/Login';
 import { RegisterPage } from '@/pages/Register';
 import { AuthGuard } from '@/app/AuthGuard';
+import { Sidebar } from '@/components/layout/Sidebar';
 import type { AuthState } from '@/types';
 
 /* ============================================================
@@ -318,7 +319,7 @@ describe('Phase 5A auth pages', () => {
     mockAuth.register.mockResolvedValue({ success: false, error: 'HTTP 409' });
     renderAuthRoutes('/register');
 
-    fillRegister('Demo User', 'demo@wattwise.test', 'secret123', 'secret123');
+    fillRegister('Demo User', 'demo@wattwise.test', 'secret123456', 'secret123456');
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     const alert = await screen.findByRole('alert');
@@ -326,6 +327,32 @@ describe('Phase 5A auth pages', () => {
       'Unable to create your account. Check your details or try signing in.',
     );
     expect(alert).not.toHaveTextContent('409');
+  });
+
+  it('10c. validates minimum 12-character password on registration', async () => {
+    renderAuthRoutes('/register');
+
+    fillRegister('Demo User', 'demo@wattwise.test', 'short123', 'short123');
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(
+      await screen.findByText('Password must be at least 12 characters.'),
+    ).toBeInTheDocument();
+    expect(mockAuth.register).not.toHaveBeenCalled();
+  });
+
+  it('10d. maps backend field validation errors into user-friendly registration alerts', async () => {
+    mockAuth.register.mockResolvedValue({
+      success: false,
+      error: 'Request validation failed: password: Password must be between 12 and 72 characters',
+    });
+    renderAuthRoutes('/register');
+
+    fillRegister('Demo User', 'demo@wattwise.test', 'secret123456', 'secret123456');
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Password must be between 12 and 72 characters.');
   });
 
   it('11. shows a connection error when the backend is unavailable', async () => {
@@ -429,5 +456,45 @@ describe('Phase 5A auth pages', () => {
       await screen.findByRole('heading', { name: 'Sign in' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Protected dashboard')).not.toBeInTheDocument();
+  });
+
+  it('15. Sidebar renders safely even with incomplete user profile fields', () => {
+    resetMockAuth({
+      isAuthenticated: true,
+      user: {
+        id: 'user-incomplete',
+        email: 'operator@wattwise.test',
+        role: 'operator',
+      } as unknown as AuthState['user'],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Sidebar mobileOpen={false} onMobileToggle={() => undefined} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('operator')).toBeInTheDocument();
+    expect(screen.getByText('O')).toBeInTheDocument();
+    expect(screen.getByText('Operator')).toBeInTheDocument();
+  });
+
+  it('16. Sidebar falls back to User/U when name, fullName, and email are all empty', () => {
+    resetMockAuth({
+      isAuthenticated: true,
+      user: {
+        id: 'user-empty',
+      } as unknown as AuthState['user'],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Sidebar mobileOpen={false} onMobileToggle={() => undefined} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('User')).toBeInTheDocument();
+    expect(screen.getByText('U')).toBeInTheDocument();
+    expect(screen.getByText('Member')).toBeInTheDocument();
   });
 });

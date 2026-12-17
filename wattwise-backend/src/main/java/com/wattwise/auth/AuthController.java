@@ -40,9 +40,16 @@ public class AuthController {
     }
 
     public record RegisterRequest(
-            @NotBlank @Size(max = 120) String fullName,
-            @NotBlank @Email @Size(max = 255) String email,
-            @NotBlank @Size(min = 12, max = 72) String password
+            @NotBlank(message = "Full name is required")
+            @Size(max = 120, message = "Full name must be 120 characters or fewer")
+            String fullName,
+            @NotBlank(message = "Email is required")
+            @Email(message = "Enter a valid email address")
+            @Size(max = 255, message = "Email must be 255 characters or fewer")
+            String email,
+            @NotBlank(message = "Password is required")
+            @Size(min = 12, max = 72, message = "Password must be between 12 and 72 characters")
+            String password
     ) {}
 
     public record LoginRequest(

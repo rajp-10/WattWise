@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
+import { LiveOperationsBar } from '@/components/common/LiveOperationsBar';
 import './AppLayout.css';
 
 export function AppLayout() {
@@ -38,6 +39,7 @@ export function AppLayout() {
           sidebarHidden={sidebarHidden}
         />
         <main className="app-layout__content">
+          <LiveOperationsBar />
           <Outlet />
         </main>
       </div>

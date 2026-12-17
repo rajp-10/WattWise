@@ -63,6 +63,18 @@ public class AuthService {
 
         String normalizedEmail = email.trim().toLowerCase();
 
+        Integer existing = jdbc.query(
+                "SELECT 1 FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1",
+                rs -> rs.next() ? 1 : null,
+                normalizedEmail
+        );
+        if (existing != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "An account with this email already exists"
+            );
+        }
+
         jdbc.update(
                 """
                 INSERT INTO users

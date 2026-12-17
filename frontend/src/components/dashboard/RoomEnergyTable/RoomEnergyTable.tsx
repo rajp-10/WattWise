@@ -141,7 +141,13 @@ export function RoomEnergyTable({ rooms }: RoomEnergyTableProps) {
                   <td className="room-table__cell-main">
                     <div className="room-name">{room.name}</div>
                     <div className="room-meta">
-                      {room.type.replace('_', ' ')}
+                      {[
+                        room.type.replace('_', ' '),
+                        room.zoneCode,
+                        room.floorName || (room.floorNumber != null ? `Floor ${room.floorNumber}` : null),
+                      ]
+                        .filter(Boolean)
+                        .join(' • ')}
                     </div>
                   </td>
 

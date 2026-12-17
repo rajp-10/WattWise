@@ -61,7 +61,17 @@ export function mapRegisterError(error: string | undefined): string {
   ) {
     return 'Unable to create your account. Check your details or try signing in.';
   }
-  if (normalized.includes('400')) {
+  if (
+    normalized.includes('password') &&
+    (normalized.includes('12') || normalized.includes('between') || normalized.includes('size'))
+  ) {
+    return 'Password must be between 12 and 72 characters.';
+  }
+  if (
+    normalized.includes('400') ||
+    normalized.includes('validation') ||
+    normalized.includes('invalid')
+  ) {
     return 'Unable to create your account. Check your details and try again.';
   }
   if (normalized.includes('429') || normalized.includes('too many')) {

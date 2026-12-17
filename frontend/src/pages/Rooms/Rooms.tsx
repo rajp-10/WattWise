@@ -39,15 +39,24 @@ export function RoomsPage() {
   const isBackendUnavailable = roomsRes?.isUnavailable || equipmentRes?.isUnavailable || alertsRes?.isUnavailable;
 
   const filteredRooms = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return rooms.filter((room) => {
-      // Search
+      // Search by room name, room/zone code, room number, or floor
       const matchesSearch =
-        searchQuery === '' ||
-        room.name.toLowerCase().includes(searchQuery.toLowerCase());
+        q === '' ||
+        room.name.toLowerCase().includes(q) ||
+        room.id.toLowerCase().includes(q) ||
+        (room.zoneCode && room.zoneCode.toLowerCase().includes(q)) ||
+        (room.roomNumber && room.roomNumber.toLowerCase().includes(q)) ||
+        (room.floorName && room.floorName.toLowerCase().includes(q)) ||
+        (room.floorNumber != null && `floor ${room.floorNumber}`.includes(q));
 
       // Type filter
       const matchesType =
-        selectedType === 'all' || room.type === selectedType;
+        selectedType === 'all' ||
+        (selectedType === 'office'
+          ? room.zoneType === 'FACULTY_OFFICE'
+          : room.type === selectedType);
 
       // Occupancy filter
       const matchesOccupancy =
@@ -108,7 +117,7 @@ export function RoomsPage() {
           <input
             type="text"
             className="search-box__input"
-            placeholder="Search by room name..."
+            placeholder="Search by room name, number, or floor..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search rooms"
@@ -137,6 +146,7 @@ export function RoomsPage() {
               <option value="all">All Types</option>
               <option value="classroom">Classroom</option>
               <option value="lab">Lab</option>
+              <option value="office">Faculty Office</option>
             </select>
           </div>
 
@@ -198,7 +208,9 @@ export function RoomsPage() {
               ) : filteredRooms.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="rooms-table__empty">
-                    No monitored rooms match the selected filter criteria.
+                    {rooms.length === 0
+                      ? 'No monitored rooms or labs found for the selected building. Select an organization/building in the header or import zones_metadata.csv.'
+                      : 'No monitored rooms match the selected filter criteria.'}
                   </td>
                 </tr>
               ) : (
@@ -206,15 +218,31 @@ export function RoomsPage() {
                   const isElevated = room.status !== 'within_baseline';
                   return (
                     <tr key={room.id} className="rooms-table__row">
-                      {/* Name */}
+                      {/* Name & Location */}
                       <td>
                         <div className="r-name">{room.name}</div>
+                        {(room.zoneCode || room.floorName || room.floorNumber != null || room.floorAreaSqm != null) && (
+                          <div className="r-meta" style={{ fontSize: '0.75rem', opacity: 0.78, marginTop: '2px' }}>
+                            {[
+                              room.roomNumber ? `Room ${room.roomNumber}` : null,
+                              room.zoneCode || room.id,
+                              room.floorName || (room.floorNumber != null ? `Floor ${room.floorNumber}` : null),
+                              room.floorAreaSqm != null ? `${room.floorAreaSqm} m²` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
+                          </div>
+                        )}
                       </td>
 
                       {/* Type */}
                       <td>
                         <div className="r-type">
-                          {room.type === 'classroom' ? 'Classroom' : 'Laboratory'}
+                          {room.zoneType === 'FACULTY_OFFICE'
+                            ? 'Faculty Office'
+                            : room.type === 'classroom'
+                              ? 'Classroom'
+                              : 'Laboratory'}
                         </div>
                       </td>
 
@@ -302,7 +330,24 @@ export function RoomsPage() {
                 <div>
                   <h3 className="modal-card__title">{activeRoomDetail.name}</h3>
                   <span className="modal-card__code">
-                    {activeRoomDetail.type === 'classroom' ? 'Classroom' : 'Laboratory'}
+                    {[
+                      activeRoomDetail.zoneType === 'FACULTY_OFFICE'
+                        ? 'Faculty Office'
+                        : activeRoomDetail.type === 'classroom'
+                          ? 'Classroom'
+                          : 'Laboratory',
+                      activeRoomDetail.zoneCode || activeRoomDetail.id,
+                      activeRoomDetail.floorName ||
+                        (activeRoomDetail.floorNumber != null
+                          ? `Floor ${activeRoomDetail.floorNumber}`
+                          : null),
+                      activeRoomDetail.buildingName,
+                      activeRoomDetail.floorAreaSqm != null
+                        ? `${activeRoomDetail.floorAreaSqm} m²`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
                   </span>
                 </div>
               </div>
@@ -360,7 +405,7 @@ export function RoomsPage() {
                 </div>
               </div>
 
-              {/* Operating Schedule Information */}
+              {/* Operating Schedule & Location Specs */}
               <div className="room-schedule-box">
                 <div className="room-schedule-box__header">
                   <Clock size={15} />
@@ -372,6 +417,15 @@ export function RoomsPage() {
                     {activeRoomDetail.scheduleStatus === 'in_schedule' ? 'Inside active schedule' : 'Outside operational hours'}
                   </span>
                 </div>
+                {(activeRoomDetail.ratedHvacKw != null ||
+                  activeRoomDetail.ratedLightingKw != null ||
+                  activeRoomDetail.ratedEquipmentKw != null) && (
+                  <div style={{ fontSize: '0.78rem', opacity: 0.85, marginTop: '6px' }}>
+                    Rated Loads: HVAC {activeRoomDetail.ratedHvacKw ?? 0} kW • Lighting{' '}
+                    {activeRoomDetail.ratedLightingKw ?? 0} kW • Equipment{' '}
+                    {activeRoomDetail.ratedEquipmentKw ?? 0} kW
+                  </div>
+                )}
               </div>
 
               {/* Connected Equipment List */}

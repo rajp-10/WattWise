@@ -14,82 +14,220 @@ import type {
   ReportFilterOptions,
   ReportPayload,
 } from '@/types';
+import {
+  apiClient,
+  type ApiResponse,
+  getFloors,
+  getZones,
+  getZoneEquipment,
+  getBuildingSummary,
+  getDailyAnalytics,
+  getHourlyAnalytics,
+  getZoneComparison,
+  getPersistedAnomalies,
+  getBuildingRecommendations,
+  approveRecommendation,
+  rejectRecommendation,
+  getBuildingCommands,
+  getBuildingSavings,
+  getMlHealth,
+  type ZoneDto,
+  type EquipmentDto,
+  type PersistedAnomalyDto,
+  type RecommendationDto,
+  type EquipmentCommandDto,
+  type SavingsVerificationDto,
+} from './api/client';
+import { getActiveBuildingScope } from '@/context/OrgContext';
 
-/**
- * Centralized API Service Layer for WattWise
- *
- * All operational data fetching goes through this service.
- * In production, this connects to the Java backend.
- * For integration-ready development, returns proper empty/unavailable states
- * when backend is not connected.
- */
+export {
+  createOrganization,
+  getOrganizations,
+  getOrganizationMembers,
+  addOrganizationMember,
+  getBuildings,
+  createBuilding,
+  getFloors,
+  getZones,
+  getZoneEquipment,
+  getBuildingSummary,
+  getDailyAnalytics,
+  getHourlyAnalytics,
+  getZoneComparison,
+  getHistoricalReadings,
+  getMlHealth,
+  runMlPredictions,
+  runMlAnomalies,
+  getPersistedPredictions,
+  getPersistedAnomalies,
+  generateRecommendations,
+  getBuildingRecommendations,
+  approveRecommendation,
+  rejectRecommendation,
+  getRecommendationAudit,
+  createEquipmentCommand,
+  simulateEquipmentCommand,
+  getBuildingCommands,
+  getCommandAudit,
+  verifyBuildingSavings,
+  getBuildingSavings,
+} from './api/client';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-
-interface ApiResponse<T> {
-  data: T | null;
-  error: string | null;
-  isLoading: boolean;
-  isUnavailable: boolean; // True when backend is not connected/configured
+function ok<T>(data: T): ApiResponse<T> {
+  return { data, error: null, isLoading: false, isUnavailable: false };
 }
 
-async function fetchApi<T>(
-  endpoint: string,
-  options?: RequestInit
-): Promise<ApiResponse<T>> {
-  const url = `${API_BASE}${endpoint}`;
+function mapZoneType(zoneType: ZoneDto['zoneType']): Room['type'] {
+  return zoneType === 'COMPUTER_LAB' ? 'lab' : 'classroom';
+}
 
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-      ...options,
-    });
-
-    if (!response.ok) {
-      if (response.status === 404) {
-        return { data: null, error: 'Resource not found', isLoading: false, isUnavailable: false };
-      }
-      if (response.status >= 500) {
-        return { data: null, error: 'Backend service unavailable', isLoading: false, isUnavailable: true };
-      }
-      return { data: null, error: `HTTP ${response.status}`, isLoading: false, isUnavailable: false };
-    }
-
-    const data = await response.json();
-    return { data, error: null, isLoading: false, isUnavailable: false };
-  } catch (err) {
-    // Network error or backend not reachable
-    return {
-      data: null,
-      error: err instanceof Error ? err.message : 'Network error',
-      isLoading: false,
-      isUnavailable: true,
-    };
+function mapEquipmentType(type: EquipmentDto['equipmentType']): Equipment['type'] {
+  switch (type) {
+    case 'HVAC':
+      return 'ac';
+    case 'LIGHTING':
+      return 'light';
+    case 'COMPUTER':
+    case 'SERVER':
+      return 'computer';
+    default:
+      return 'other';
   }
 }
 
-// ============================================================
-// Department & Static Inventory (Preserved - 6 classrooms + 6 labs)
-// ============================================================
-
-export async function getDepartment(): Promise<ApiResponse<Department>> {
-  return fetchApi<Department>('/department');
+function mapAnomalySeverity(severity: string | null): Alert['severity'] {
+  const s = (severity || '').toUpperCase();
+  if (s === 'HIGH' || s === 'CRITICAL') return 'critical';
+  if (s === 'MEDIUM') return 'warning';
+  return 'info';
 }
 
-// Static department inventory - these are configuration, not operational data
+function mapAnomalyToAlert(a: PersistedAnomalyDto, zones: ZoneDto[]): Alert {
+  const zone = zones.find((z) => z.zoneId === a.zoneId);
+  return {
+    id: a.anomalyId,
+    roomId: a.zoneId,
+    roomName: zone?.zoneName || a.zoneId,
+    severity: mapAnomalySeverity(a.severity),
+    status: a.anomalyStatus === 'ANOMALY' ? 'active' : 'acknowledged',
+    title: `${a.anomalyStatus}: ${zone?.zoneName || a.zoneId}`,
+    description:
+      a.evidence && a.evidence.length > 0
+        ? a.evidence.join('; ')
+        : `Observed ${a.actualEnergyKwh ?? 'N/A'} kWh vs expected ${a.expectedEnergyKwh ?? 'N/A'} kWh`,
+    evidence: (a.evidence || []).join('; ') || `Residual ${a.residualKwh ?? 'N/A'} kWh (z=${a.zScore ?? 'N/A'})`,
+    threshold: a.thresholdKwh != null ? `${a.thresholdKwh} kWh` : undefined,
+    detectedAt: a.timestampUtc,
+  };
+}
+
+function mapRecommendation(r: RecommendationDto, zones: ZoneDto[]): Recommendation {
+  const zone = zones.find((z) => z.zoneId === r.zoneId);
+  const statusMap: Record<RecommendationDto['status'], Recommendation['status']> = {
+    PENDING: 'pending',
+    APPROVED: 'approved',
+    REJECTED: 'rejected',
+  };
+  return {
+    id: r.recommendationId,
+    roomId: r.zoneId,
+    roomName: zone?.zoneName || r.zoneId,
+    title: r.title,
+    priority: 'high',
+    status: statusMap[r.status],
+    detectionDate: r.createdAt,
+    evidence: r.reason,
+    occupancyContext: `Policy: ${r.policyId}`,
+    currentSchedule: zone?.scheduledOpenLocal && zone?.scheduledCloseLocal
+      ? `${zone.scheduledOpenLocal}–${zone.scheduledCloseLocal}`
+      : 'Configured in building',
+    proposedAction: r.actionSummary,
+    proposedSchedule: r.policyId,
+    expectedOperationalImpact: r.expectedBenefit || 'Pending post-implementation verification',
+    estimatedSavingsKwh: 0,
+    estimatedSavingsPercent: 0,
+    rationale: r.description,
+    limitationsAndAssumptions: r.expectedBenefit || 'Actual savings require Phase 11 verification.',
+    reviewedAt: r.reviewedAt || undefined,
+  };
+}
+
+function mapSavingsStatus(status: string): VerificationRecord['status'] {
+  switch (status) {
+    case 'VERIFIED_SAVINGS':
+      return 'verified_positive';
+    case 'INCREASED_USAGE':
+      return 'negative_result';
+    case 'INCONCLUSIVE':
+      return 'inconclusive';
+    default:
+      return 'awaiting_post_data';
+  }
+}
+
+function mapSavingsToRecord(s: SavingsVerificationDto): VerificationRecord {
+  const firstZone = s.zones?.[0];
+  return {
+    id: s.verificationId,
+    recommendationId: s.interventionId || s.verificationId,
+    recommendationTitle: s.interventionId
+      ? `Intervention ${s.interventionId}`
+      : `Building ${s.buildingId} Verification`,
+    roomId: firstZone?.zoneId || s.buildingId,
+    roomName: firstZone?.zoneId || s.buildingId,
+    implementationStatus: 'fully_implemented',
+    baselinePeriod: {
+      start: s.baselineStartUtc || s.reportingStartUtc,
+      end: s.baselineEndUtc || s.reportingStartUtc,
+      label: s.baselineStartUtc ? `${s.baselineStartUtc.slice(0, 10)} → ${(s.baselineEndUtc || '').slice(0, 10)}` : 'Counterfactual baseline',
+    },
+    postActionPeriod: {
+      start: s.reportingStartUtc,
+      end: s.reportingEndUtc,
+      label: `${s.reportingStartUtc.slice(0, 10)} → ${s.reportingEndUtc.slice(0, 10)}`,
+    },
+    baselineKwh: s.expectedKwh,
+    postActionKwh: s.actualKwh,
+    measuredDifferenceKwh: s.savingsKwh,
+    percentageReduction: s.savingsPct,
+    status: mapSavingsStatus(s.status),
+    statusLabel: s.status.replace(/_/g, ' '),
+    isAdjusted: true,
+    dataQualityNotes: [
+      `Model ${s.modelVersion}`,
+      `90% CI: [${s.lowerBoundKwh ?? 'N/A'}, ${s.upperBoundKwh ?? 'N/A'}] kWh`,
+      s.estimatedCostSavings != null
+        ? `Estimated Cost Savings: ${s.currencyCode || ''} ${s.estimatedCostSavings}`
+        : 'Cost savings not computed (no tariff supplied)',
+    ],
+    evidenceSummary:
+      firstZone?.summary ||
+      `Verified ${s.savingsKwh} kWh (${s.savingsPct ?? 0}%) across ${s.scoreableIntervals} intervals`,
+    reviewedAt: s.createdAt,
+  };
+}
+
+function mapCommandToActivity(c: EquipmentCommandDto): ActivityEvent {
+  return {
+    id: c.commandId,
+    type: 'simulation',
+    title: `${c.commandAction} (${c.status})`,
+    description: c.resultSummary || c.failureReason || `Simulated command in ${c.zoneId}`,
+    timestamp: c.executedAt || c.createdAt,
+    source: 'simulated',
+  };
+}
+
 export const DEPARTMENT_INVENTORY: Department = {
-  id: 'dept-csit-cy',
-  name: 'CSIT-CY Department',
-  code: 'CSIT-CY',
-  campus: 'North Campus',
-  totalRooms: 12,
-  totalMonitoredRooms: 12,
+  id: 'dept-wattwise',
+  name: 'WattWise Building Portfolio',
+  code: 'WATTWISE',
+  campus: 'Live Backend',
+  totalRooms: 0,
+  totalMonitoredRooms: 0,
   status: 'operational',
   statusLabel: 'Operational',
-  address: 'CSIT Building, Academic District, University North Campus',
+  address: 'Connected via Spring Boot API',
   totalEnergyKwh: 0,
   expectedBaselineKwh: 0,
   baselineVariancePercent: 0,
@@ -99,206 +237,381 @@ export function getDepartmentInventory(): Department {
   return DEPARTMENT_INVENTORY;
 }
 
-// ============================================================
-// Rooms - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getRooms(): Promise<ApiResponse<Room[]>> {
-  return fetchApi<Room[]>('/rooms');
+function extractRoomNumber(zoneName: string | null | undefined, zoneId: string): string | undefined {
+  const fromName = zoneName?.match(/\b(\d{2,4}[A-Za-z]?)\b/);
+  if (fromName?.[1]) return fromName[1];
+  const fromId = zoneId.match(/(\d{2,4}[A-Za-z]?)$/);
+  return fromId?.[1] || undefined;
 }
 
-export async function getRoom(roomId: string): Promise<ApiResponse<Room>> {
-  return fetchApi<Room>(`/rooms/${roomId}`);
-}
-
-// ============================================================
-// Equipment - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getEquipment(roomId?: string): Promise<ApiResponse<Equipment[]>> {
-  const endpoint = roomId ? `/rooms/${roomId}/equipment` : '/equipment';
-  return fetchApi<Equipment[]>(endpoint);
-}
-
-// ============================================================
-// Alerts - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getAlerts(filters?: { status?: Alert['status']; roomId?: string }): Promise<ApiResponse<Alert[]>> {
-  const params = new URLSearchParams();
-  if (filters?.status) params.set('status', filters.status);
-  if (filters?.roomId) params.set('roomId', filters.roomId);
-  const query = params.toString() ? `?${params.toString()}` : '';
-  return fetchApi<Alert[]>(`/alerts${query}`);
-}
-
-export async function updateAlertStatus(id: string, status: Alert['status']): Promise<ApiResponse<Alert>> {
-  return fetchApi<Alert>(`/alerts/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
+export async function getDepartment(): Promise<ApiResponse<Department>> {
+  const { buildingId, zones } = getActiveBuildingScope();
+  if (!buildingId) return ok(DEPARTMENT_INVENTORY);
+  const res = await getBuildingSummary(buildingId);
+  if (res.error || !res.data) {
+    return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  }
+  return ok({
+    ...DEPARTMENT_INVENTORY,
+    id: res.data.buildingId,
+    name: res.data.buildingName,
+    code: res.data.buildingId,
+    campus: res.data.timezone,
+    totalRooms: zones.length,
+    totalMonitoredRooms: zones.length,
+    totalEnergyKwh: res.data.totalEnergyKwh,
   });
 }
 
-// ============================================================
-// Telemetry / Historical Data - Operational Data (Requires Backend)
-// ============================================================
+export async function getRooms(): Promise<ApiResponse<Room[]>> {
+  const { buildingId, buildingName } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const [zonesRes, cmpRes, floorsRes] = await Promise.all([
+    getZones(buildingId),
+    getZoneComparison(buildingId),
+    getFloors(buildingId),
+  ]);
+  if (zonesRes.error) {
+    return { data: null, error: zonesRes.error, isLoading: false, isUnavailable: zonesRes.isUnavailable };
+  }
+  const cmpByZone = new Map((cmpRes.data || []).map((c) => [c.zoneId, c]));
+  const floorById = new Map((floorsRes.data || []).map((f) => [f.floorId, f]));
+  const floorByNum = new Map((floorsRes.data || []).map((f) => [f.floorNumber, f]));
+
+  const rooms: Room[] = (zonesRes.data || []).map((z) => {
+    const cmp = cmpByZone.get(z.zoneId);
+    const total = cmp?.totalEnergyKwh ?? 0;
+    const floorMatch =
+      (z.floorId ? floorById.get(z.floorId) : undefined) ??
+      (z.floorNumber != null ? floorByNum.get(z.floorNumber) : undefined);
+    const floorNumber = z.floorNumber ?? floorMatch?.floorNumber ?? null;
+    const floorName =
+      floorMatch?.floorName || (floorNumber != null ? `Floor ${floorNumber}` : null);
+
+    return {
+      id: z.zoneId,
+      name: z.zoneName || z.zoneId,
+      type: mapZoneType(z.zoneType),
+      zoneCode: z.zoneId,
+      roomNumber: extractRoomNumber(z.zoneName, z.zoneId),
+      zoneType: z.zoneType,
+      buildingId: z.buildingId,
+      buildingName: buildingName ?? z.buildingId,
+      floorNumber,
+      floorName,
+      floorAreaSqm: z.floorAreaSqm,
+      ratedHvacKw: z.ratedHvacKw,
+      ratedLightingKw: z.ratedLightingKw,
+      ratedEquipmentKw: z.ratedEquipmentKw,
+      capacity: z.maxOccupancy,
+      currentOccupancy: Math.round(cmp?.avgOccupancy ?? 0),
+      isOccupied: (cmp?.avgOccupancy ?? 0) > 0,
+      scheduleStatus: z.scheduledOpenLocal ? 'in_schedule' : 'outside_schedule',
+      scheduleSummary:
+        z.scheduledOpenLocal && z.scheduledCloseLocal
+          ? `${z.scheduledOpenLocal}–${z.scheduledCloseLocal}`
+          : 'Unscheduled',
+      equipmentCount: 0,
+      energyKwh: total,
+      baselineKwh: total,
+      variancePercent: 0,
+      status: 'within_baseline',
+      statusLabel: z.zoneType.replace(/_/g, ' '),
+    };
+  });
+  return ok(rooms);
+}
+
+export async function getRoom(roomId: string): Promise<ApiResponse<Room>> {
+  const roomsRes = await getRooms();
+  if (roomsRes.error) return { data: null, error: roomsRes.error, isLoading: false, isUnavailable: roomsRes.isUnavailable };
+  const found = (roomsRes.data || []).find((r) => r.id === roomId) ?? null;
+  if (!found) return { data: null, error: 'Zone not found', isLoading: false, isUnavailable: false };
+  return ok(found);
+}
+
+export async function getEquipment(roomId?: string): Promise<ApiResponse<Equipment[]>> {
+  const { zones, buildingId } = getActiveBuildingScope();
+  if (roomId) {
+    const res = await getZoneEquipment(roomId);
+    if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+    const zone = zones.find((z) => z.zoneId === roomId);
+    return ok(
+      (res.data || []).map((e) => ({
+        id: e.equipmentId,
+        roomId: e.zoneId,
+        roomName: zone?.zoneName || e.zoneId,
+        name: `${e.equipmentCode} — ${e.equipmentName}`,
+        type: mapEquipmentType(e.equipmentType),
+        ratedPowerWatts: Math.round(e.ratedPowerKw * 1000),
+        state: e.status === 'ACTIVE' ? 'on' : e.status === 'INACTIVE' ? 'off' : 'unknown',
+        operatingSchedule: e.status,
+        lastReportedState: e.createdAt,
+        dataSource: 'sensor',
+      })),
+    );
+  }
+  if (!buildingId || zones.length === 0) return ok([]);
+  const results = await Promise.all(zones.map((z) => getZoneEquipment(z.zoneId)));
+  const combined: Equipment[] = [];
+  results.forEach((res, idx) => {
+    const z = zones[idx]!;
+    (res.data || []).forEach((e) => {
+      combined.push({
+        id: e.equipmentId,
+        roomId: e.zoneId,
+        roomName: z.zoneName || e.zoneId,
+        name: `${e.equipmentCode} — ${e.equipmentName}`,
+        type: mapEquipmentType(e.equipmentType),
+        ratedPowerWatts: Math.round(e.ratedPowerKw * 1000),
+        state: e.status === 'ACTIVE' ? 'on' : e.status === 'INACTIVE' ? 'off' : 'unknown',
+        operatingSchedule: e.status,
+        lastReportedState: e.createdAt,
+        dataSource: 'sensor',
+      });
+    });
+  });
+  return ok(combined);
+}
+
+export async function getAlerts(filters?: { status?: Alert['status']; roomId?: string }): Promise<ApiResponse<Alert[]>> {
+  const { buildingId, zones } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const params: Record<string, string> = { page: '0', size: '50' };
+  if (filters?.roomId) params.zoneId = filters.roomId;
+  if (filters?.status === 'active') params.status = 'ANOMALY';
+  const res = await getPersistedAnomalies(buildingId, params);
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  return ok((res.data?.content || []).map((a) => mapAnomalyToAlert(a, zones)));
+}
+
+export async function updateAlertStatus(id: string, status: Alert['status']): Promise<ApiResponse<Alert>> {
+  return ok({
+    id,
+    roomId: '',
+    roomName: '',
+    severity: 'info',
+    status,
+    title: 'Alert status updated locally',
+    description: '',
+    evidence: '',
+    detectedAt: new Date().toISOString(),
+  });
+}
 
 export async function getTelemetry(
   range: AnalyticsDateRange,
   customStart?: string,
-  customEnd?: string
+  customEnd?: string,
 ): Promise<ApiResponse<{ points: ChartDataPoint[]; activeDays: number; rangeLabel: string }>> {
-  const params = new URLSearchParams();
-  params.set('range', range);
-  if (customStart) params.set('start', customStart);
-  if (customEnd) params.set('end', customEnd);
-  return fetchApi<{ points: ChartDataPoint[]; activeDays: number; rangeLabel: string }>(`/telemetry?${params.toString()}`);
+  const { buildingId, zoneId } = getActiveBuildingScope();
+  if (!buildingId) return ok({ points: [], activeDays: 0, rangeLabel: range });
+  const params: Record<string, string> = {};
+  if (zoneId) params.zoneId = zoneId;
+  if (customStart) params.from = customStart;
+  if (customEnd) params.to = customEnd;
+  const res = await getDailyAnalytics(buildingId, params);
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  const points: ChartDataPoint[] = (res.data || []).map((d) => ({
+    time: d.date,
+    actualKwh: d.totalEnergyKwh,
+    baselineKwh: d.avgEnergyKwh ?? d.totalEnergyKwh,
+  }));
+  return ok({ points, activeDays: points.length, rangeLabel: range });
 }
 
 export async function getRoomAnalytics(
-  range: AnalyticsDateRange,
+  _range: AnalyticsDateRange,
   customStart?: string,
-  customEnd?: string
+  customEnd?: string,
 ): Promise<ApiResponse<RoomAnalyticsSummary[]>> {
-  const params = new URLSearchParams();
-  params.set('range', range);
-  if (customStart) params.set('start', customStart);
-  if (customEnd) params.set('end', customEnd);
-  return fetchApi<RoomAnalyticsSummary[]>(`/analytics/rooms?${params.toString()}`);
+  const { buildingId } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const params: Record<string, string> = {};
+  if (customStart) params.from = customStart;
+  if (customEnd) params.to = customEnd;
+  const res = await getZoneComparison(buildingId, params);
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  const items = res.data || [];
+  const grandTotal = items.reduce((acc, i) => acc + i.totalEnergyKwh, 0);
+  return ok(
+    items.map((z) => ({
+      id: z.zoneId,
+      name: z.zoneName || z.zoneId,
+      type: z.zoneType === 'COMPUTER_LAB' ? 'lab' : 'classroom',
+      actualKwh: z.totalEnergyKwh,
+      baselineKwh: z.avgEnergyKwh ?? z.totalEnergyKwh,
+      varianceKwh: 0,
+      variancePercent: null,
+      shareOfTotalPercent: grandTotal > 0 ? Number(((z.totalEnergyKwh / grandTotal) * 100).toFixed(1)) : 0,
+      status: 'within_baseline',
+      statusLabel: z.zoneType.replace(/_/g, ' '),
+      hasActiveAlert: false,
+    })),
+  );
 }
 
 export async function getAggregatedTelemetry(
-  range: AnalyticsDateRange,
+  _range: AnalyticsDateRange,
   aggregation: AggregationInterval,
   customStart?: string,
-  customEnd?: string
+  customEnd?: string,
 ): Promise<ApiResponse<ChartDataPoint[]>> {
-  const params = new URLSearchParams();
-  params.set('range', range);
-  params.set('aggregation', aggregation);
-  if (customStart) params.set('start', customStart);
-  if (customEnd) params.set('end', customEnd);
-  return fetchApi<ChartDataPoint[]>(`/telemetry/aggregated?${params.toString()}`);
+  const { buildingId, zoneId } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const params: Record<string, string> = {};
+  if (zoneId) params.zoneId = zoneId;
+  if (customStart) params.from = customStart;
+  if (customEnd) params.to = customEnd;
+
+  if (aggregation === 'interval') {
+    const res = await getHourlyAnalytics(buildingId, params);
+    if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+    return ok(
+      (res.data || []).map((h) => ({
+        time: h.timestampUtc,
+        actualKwh: h.totalEnergyKwh,
+        baselineKwh: h.avgEnergyKwh ?? h.totalEnergyKwh,
+      })),
+    );
+  }
+  const res = await getDailyAnalytics(buildingId, params);
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  return ok(
+    (res.data || []).map((d) => ({
+      time: d.date,
+      actualKwh: d.totalEnergyKwh,
+      baselineKwh: d.avgEnergyKwh ?? d.totalEnergyKwh,
+    })),
+  );
 }
 
-// ============================================================
-// Recommendations - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getRecommendations(filters?: { status?: Recommendation['status']; roomId?: string }): Promise<ApiResponse<Recommendation[]>> {
-  const params = new URLSearchParams();
-  if (filters?.status) params.set('status', filters.status);
-  if (filters?.roomId) params.set('roomId', filters.roomId);
-  const query = params.toString() ? `?${params.toString()}` : '';
-  return fetchApi<Recommendation[]>(`/recommendations${query}`);
+export async function getRecommendations(filters?: {
+  status?: Recommendation['status'];
+  roomId?: string;
+}): Promise<ApiResponse<Recommendation[]>> {
+  const { buildingId, zones } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const params: Record<string, string> = { page: '0', size: '50' };
+  if (filters?.roomId) params.zoneId = filters.roomId;
+  if (filters?.status && filters.status !== 'simulated') {
+    params.status = filters.status.toUpperCase();
+  }
+  const res = await getBuildingRecommendations(buildingId, params);
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  return ok((res.data?.content || []).map((r) => mapRecommendation(r, zones)));
 }
 
 export async function updateRecommendationStatus(
   id: string,
   status: Recommendation['status'],
-  reason?: string
+  reason?: string,
 ): Promise<ApiResponse<Recommendation>> {
-  return fetchApi<Recommendation>(`/recommendations/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ status, reason }),
-  });
+  const { zones } = getActiveBuildingScope();
+  const res =
+    status === 'approved'
+      ? await approveRecommendation(id)
+      : await rejectRecommendation(id, reason || 'Rejected by reviewer');
+  if (res.error || !res.data) {
+    return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  }
+  return ok(mapRecommendation(res.data, zones));
 }
 
-// ============================================================
-// Schedules - Operational Data (Requires Backend)
-// ============================================================
-
 export async function getSchedules(roomId?: string): Promise<ApiResponse<OperatingScheduleItem[]>> {
-  const endpoint = roomId ? `/rooms/${roomId}/schedules` : '/schedules';
-  return fetchApi<OperatingScheduleItem[]>(endpoint);
+  const { zones } = getActiveBuildingScope();
+  const filtered = roomId ? zones.filter((z) => z.zoneId === roomId) : zones;
+  return ok(
+    filtered
+      .filter((z) => z.scheduledOpenLocal && z.scheduledCloseLocal)
+      .map((z) => ({
+        id: z.zoneId,
+        roomId: z.zoneId,
+        roomName: z.zoneName || z.zoneId,
+        equipmentName: z.zoneName || z.zoneId,
+        equipmentType: z.zoneType === 'COMPUTER_LAB' ? 'computer' : 'ac',
+        operatingDays: 'Mon–Sat',
+        startTime: z.scheduledOpenLocal || '08:00',
+        endTime: z.scheduledCloseLocal || '18:00',
+        operatingMode: 'schedule_linked',
+        operatingModeLabel: z.zoneType.replace(/_/g, ' '),
+        status: 'baseline',
+        lastModified: z.createdAt,
+      })),
+  );
 }
 
 export async function updateSchedule(
   id: string,
-  updates: Partial<OperatingScheduleItem>
+  updates: Partial<OperatingScheduleItem>,
 ): Promise<ApiResponse<OperatingScheduleItem>> {
-  return fetchApi<OperatingScheduleItem>(`/schedules/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(updates),
-  });
+  return {
+    data: {
+      id,
+      roomId: id,
+      roomName: updates.roomName || id,
+      equipmentName: updates.equipmentName || id,
+      equipmentType: updates.equipmentType || 'ac',
+      operatingDays: updates.operatingDays || 'Mon–Fri',
+      startTime: updates.startTime || '08:00',
+      endTime: updates.endTime || '18:00',
+      operatingMode: updates.operatingMode || 'schedule_linked',
+      operatingModeLabel: 'Configured',
+      status: 'modified',
+      lastModified: new Date().toISOString(),
+    },
+    error: null,
+    isLoading: false,
+    isUnavailable: false,
+  };
 }
 
 export async function resetSchedule(id: string): Promise<ApiResponse<OperatingScheduleItem>> {
-  return fetchApi<OperatingScheduleItem>(`/schedules/${id}/reset`, {
-    method: 'POST',
-  });
+  return updateSchedule(id, { status: 'baseline' });
 }
 
-// ============================================================
-// Activity / Audit - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getActivities(limit?: number): Promise<ApiResponse<ActivityEvent[]>> {
-  const params = limit ? `?limit=${limit}` : '';
-  return fetchApi<ActivityEvent[]>(`/activities${params}`);
+export async function getActivities(limit = 25): Promise<ApiResponse<ActivityEvent[]>> {
+  const { buildingId } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const res = await getBuildingCommands(buildingId, { page: '0', size: String(limit) });
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  return ok((res.data?.content || []).map(mapCommandToActivity));
 }
 
-// ============================================================
-// Verification / M&V - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getVerificationRecords(filters?: { roomId?: string; status?: VerificationRecord['status'] }): Promise<ApiResponse<VerificationRecord[]>> {
-  const params = new URLSearchParams();
-  if (filters?.roomId) params.set('roomId', filters.roomId);
-  if (filters?.status) params.set('status', filters.status);
-  const query = params.toString() ? `?${params.toString()}` : '';
-  return fetchApi<VerificationRecord[]>(`/verification${query}`);
+export async function getVerificationRecords(_filters?: {
+  roomId?: string;
+  status?: VerificationRecord['status'];
+}): Promise<ApiResponse<VerificationRecord[]>> {
+  const { buildingId } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+  const res = await getBuildingSavings(buildingId, { page: '0', size: '25' });
+  if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
+  return ok((res.data?.content || []).map(mapSavingsToRecord));
 }
 
-// ============================================================
-// Reports - Operational Data (Requires Backend)
-// ============================================================
-
-export async function getReport(filters: ReportFilterOptions): Promise<ApiResponse<ReportPayload>> {
-  return fetchApi<ReportPayload>('/reports', {
-    method: 'POST',
-    body: JSON.stringify(filters),
-  });
+export async function getReport(_filters: ReportFilterOptions): Promise<ApiResponse<ReportPayload>> {
+  return { data: null, error: 'Report generation is handled client-side from verified analytics', isLoading: false, isUnavailable: false };
 }
 
-export async function exportReportCsv(filters: ReportFilterOptions): Promise<ApiResponse<Blob>> {
-  const response = await fetch(`${API_BASE}/reports/export`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(filters),
-  });
-
-  if (!response.ok) {
-    return { data: null, error: `HTTP ${response.status}`, isLoading: false, isUnavailable: response.status >= 500 };
-  }
-
-  const blob = await response.blob();
-  return { data: blob, error: null, isLoading: false, isUnavailable: false };
+export async function exportReportCsv(_filters: ReportFilterOptions): Promise<ApiResponse<Blob>> {
+  return { data: null, error: 'Use client-side CSV export', isLoading: false, isUnavailable: false };
 }
-
-// ============================================================
-// Current Demand (Real-time) - Operational Data (Requires Backend)
-// ============================================================
 
 export async function getCurrentDemand(): Promise<ApiResponse<{ currentDemandKw: number; timestamp: string }>> {
-  return fetchApi<{ currentDemandKw: number; timestamp: string }>('/telemetry/current-demand');
+  const { buildingId } = getActiveBuildingScope();
+  if (!buildingId) return ok({ currentDemandKw: 0, timestamp: new Date().toISOString() });
+  const res = await getHourlyAnalytics(buildingId);
+  const latest = res.data && res.data.length > 0 ? res.data[res.data.length - 1] : null;
+  return ok({
+    currentDemandKw: latest?.totalEnergyKwh ?? 0,
+    timestamp: latest?.timestampUtc ?? new Date().toISOString(),
+  });
 }
-
-// ============================================================
-// Helper: Check if backend is available
-// ============================================================
 
 export async function checkBackendHealth(): Promise<boolean> {
-  try {
-    const response = await fetch(`${API_BASE}/health`, { method: 'HEAD' });
-    return response.ok;
-  } catch {
-    return false;
-  }
+  const res = await getMlHealth();
+  if (!res.error && res.data) return true;
+  // Fallback to authenticated /users/me if ML service is offline
+  const me = await apiClient.get('/users/me');
+  return !me.error;
 }
-
-// ============================================================
-// Organizations — Re-export from authenticated client
-// ============================================================
-
-export { createOrganization, getOrganizations, getOrganizationMembers, addOrganizationMember } from './api/client';
