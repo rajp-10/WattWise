@@ -146,6 +146,54 @@ describe('Phase 10 & 12 LiveOperationsBar Integration', () => {
       isUnavailable: false,
     });
 
+    vi.spyOn(clientApi, 'getPersistedPredictions').mockResolvedValueOnce({
+      data: {
+        content: [
+          {
+            predictionId: 'pred-1',
+            orgId: 'ORG-DEMO-EDU',
+            buildingId: 'BLD-ENG-01',
+            zoneId: 'ZONE-LAB-101',
+            timestampUtc: '2026-01-15T10:30:00Z',
+            actualEnergyKwh: 320.5,
+            expectedKwh: 250.0,
+            residualScaleKwh: 10.0,
+            modelUsed: 'rf',
+            modelVersion: '1.0.0',
+            predictionStatus: 'OK',
+            dataQuality: 'VALID',
+            dataQualityReasons: [],
+            requestId: 'req-1',
+            processedAt: '2026-01-15T10:31:00Z',
+          },
+        ],
+        page: 0,
+        size: 500,
+        totalElements: 1,
+        totalPages: 1,
+        first: true,
+        last: true,
+      },
+      error: null,
+      isLoading: false,
+      isUnavailable: false,
+    });
+
+    vi.spyOn(clientApi, 'getPersistedAnomalies').mockResolvedValueOnce({
+      data: {
+        content: [],
+        page: 0,
+        size: 200,
+        totalElements: 0,
+        totalPages: 0,
+        first: true,
+        last: true,
+      },
+      error: null,
+      isLoading: false,
+      isUnavailable: false,
+    });
+
     const res = await getRooms();
     expect(res.error).toBeNull();
     expect(res.data).toHaveLength(1);
@@ -159,9 +207,8 @@ describe('Phase 10 & 12 LiveOperationsBar Integration', () => {
       floorNumber: 1,
       floorName: 'First Floor - Labs',
       floorAreaSqm: 140,
-      ratedHvacKw: 18,
-      ratedLightingKw: 2.8,
-      ratedEquipmentKw: 22,
+      baselineKwh: 250,
+      variancePercent: 28.2,
     });
   });
 });

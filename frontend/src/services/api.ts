@@ -5,6 +5,7 @@ import type {
   Recommendation,
   OperatingScheduleItem,
   ActivityEvent,
+  AuditLogEvent,
   VerificationRecord,
   ChartDataPoint,
   Department,
@@ -24,11 +25,14 @@ import {
   getDailyAnalytics,
   getHourlyAnalytics,
   getZoneComparison,
+  getPersistedPredictions,
   getPersistedAnomalies,
   getBuildingRecommendations,
+  getRecommendationAudit,
   approveRecommendation,
   rejectRecommendation,
   getBuildingCommands,
+  getCommandAudit,
   getBuildingSavings,
   getMlHealth,
   type ZoneDto,
@@ -266,10 +270,12 @@ export async function getDepartment(): Promise<ApiResponse<Department>> {
 export async function getRooms(): Promise<ApiResponse<Room[]>> {
   const { buildingId, buildingName } = getActiveBuildingScope();
   if (!buildingId) return ok([]);
-  const [zonesRes, cmpRes, floorsRes] = await Promise.all([
+  const [zonesRes, cmpRes, floorsRes, predRes, anomalyRes] = await Promise.all([
     getZones(buildingId),
     getZoneComparison(buildingId),
     getFloors(buildingId),
+    getPersistedPredictions(buildingId, { page: '0', size: '500' }),
+    getPersistedAnomalies(buildingId, { status: 'ANOMALY', page: '0', size: '200' }),
   ]);
   if (zonesRes.error) {
     return { data: null, error: zonesRes.error, isLoading: false, isUnavailable: zonesRes.isUnavailable };
@@ -278,9 +284,36 @@ export async function getRooms(): Promise<ApiResponse<Room[]>> {
   const floorById = new Map((floorsRes.data || []).map((f) => [f.floorId, f]));
   const floorByNum = new Map((floorsRes.data || []).map((f) => [f.floorNumber, f]));
 
+  const predTotals = new Map<string, { actual: number; expected: number }>();
+  for (const p of predRes.data?.content || []) {
+    if (p.expectedKwh != null && p.actualEnergyKwh != null) {
+      const prev = predTotals.get(p.zoneId) ?? { actual: 0, expected: 0 };
+      prev.actual += p.actualEnergyKwh;
+      prev.expected += p.expectedKwh;
+      predTotals.set(p.zoneId, prev);
+    }
+  }
+
+  const anomalyZones = new Set((anomalyRes.data?.content || []).map((a) => a.zoneId));
+
   const rooms: Room[] = (zonesRes.data || []).map((z) => {
     const cmp = cmpByZone.get(z.zoneId);
     const total = cmp?.totalEnergyKwh ?? 0;
+    const pred = predTotals.get(z.zoneId);
+    const hasPred = Boolean(pred && pred.expected > 0 && pred.actual > 0);
+    const variancePercent = hasPred
+      ? Number((((pred!.actual - pred!.expected) / pred!.expected) * 100).toFixed(1))
+      : 0;
+    const baselineKwh = hasPred && total > 0
+      ? Number(((pred!.expected / pred!.actual) * total).toFixed(1))
+      : total;
+    const hasAnomaly = anomalyZones.has(z.zoneId);
+    const status: Room['status'] = hasAnomaly
+      ? 'potential_waste'
+      : variancePercent > 10
+        ? 'elevated'
+        : 'within_baseline';
+
     const floorMatch =
       (z.floorId ? floorById.get(z.floorId) : undefined) ??
       (z.floorNumber != null ? floorByNum.get(z.floorNumber) : undefined);
@@ -313,10 +346,12 @@ export async function getRooms(): Promise<ApiResponse<Room[]>> {
           : 'Unscheduled',
       equipmentCount: 0,
       energyKwh: total,
-      baselineKwh: total,
-      variancePercent: 0,
-      status: 'within_baseline',
-      statusLabel: z.zoneType.replace(/_/g, ' '),
+      baselineKwh,
+      variancePercent,
+      status,
+      statusLabel: hasAnomaly
+        ? 'Potential Waste'
+        : z.zoneType.replace(/_/g, ' '),
     };
   });
   return ok(rooms);
@@ -430,24 +465,36 @@ export async function getRoomAnalytics(
   const params: Record<string, string> = {};
   if (customStart) params.from = customStart;
   if (customEnd) params.to = customEnd;
-  const res = await getZoneComparison(buildingId, params);
+  const [res, roomsRes] = await Promise.all([
+    getZoneComparison(buildingId, params),
+    getRooms(),
+  ]);
   if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
   const items = res.data || [];
+  const roomMap = new Map((roomsRes.data || []).map((r) => [r.id, r]));
   const grandTotal = items.reduce((acc, i) => acc + i.totalEnergyKwh, 0);
   return ok(
-    items.map((z) => ({
-      id: z.zoneId,
-      name: z.zoneName || z.zoneId,
-      type: z.zoneType === 'COMPUTER_LAB' ? 'lab' : 'classroom',
-      actualKwh: z.totalEnergyKwh,
-      baselineKwh: z.avgEnergyKwh ?? z.totalEnergyKwh,
-      varianceKwh: 0,
-      variancePercent: null,
-      shareOfTotalPercent: grandTotal > 0 ? Number(((z.totalEnergyKwh / grandTotal) * 100).toFixed(1)) : 0,
-      status: 'within_baseline',
-      statusLabel: z.zoneType.replace(/_/g, ' '),
-      hasActiveAlert: false,
-    })),
+    items.map((z) => {
+      const room = roomMap.get(z.zoneId);
+      const baselineKwh = room ? room.baselineKwh : (z.avgEnergyKwh ?? z.totalEnergyKwh);
+      const varianceKwh = Number((z.totalEnergyKwh - baselineKwh).toFixed(1));
+      const variancePercent = baselineKwh > 0
+        ? Number(((varianceKwh / baselineKwh) * 100).toFixed(1))
+        : null;
+      return {
+        id: z.zoneId,
+        name: z.zoneName || z.zoneId,
+        type: z.zoneType === 'COMPUTER_LAB' ? 'lab' : 'classroom',
+        actualKwh: z.totalEnergyKwh,
+        baselineKwh,
+        varianceKwh,
+        variancePercent,
+        shareOfTotalPercent: grandTotal > 0 ? Number(((z.totalEnergyKwh / grandTotal) * 100).toFixed(1)) : 0,
+        status: room?.status ?? 'within_baseline',
+        statusLabel: room?.statusLabel ?? z.zoneType.replace(/_/g, ' '),
+        hasActiveAlert: room?.status === 'potential_waste',
+      };
+    }),
   );
 }
 
@@ -576,6 +623,104 @@ export async function getActivities(limit = 25): Promise<ApiResponse<ActivityEve
   const res = await getBuildingCommands(buildingId, { page: '0', size: String(limit) });
   if (res.error) return { data: null, error: res.error, isLoading: false, isUnavailable: res.isUnavailable };
   return ok((res.data?.content || []).map(mapCommandToActivity));
+}
+
+export async function getAuditLogs(filters?: {
+  user_role?: 'admin' | 'faculty' | 'student';
+  action_type?:
+    | 'recommendation_approval'
+    | 'schedule_modification'
+    | 'equipment_command'
+    | 'admin_action';
+  outcome?: 'success' | 'failed' | 'pending';
+  search?: string;
+}): Promise<ApiResponse<AuditLogEvent[]>> {
+  const { buildingId, userRole } = getActiveBuildingScope();
+  if (!buildingId) return ok([]);
+
+  const [recsRes, cmdsRes] = await Promise.all([
+    getBuildingRecommendations(buildingId, { page: '0', size: '50' }),
+    getBuildingCommands(buildingId, { page: '0', size: '50' }),
+  ]);
+
+  if (recsRes.error && cmdsRes.error) {
+    return {
+      data: null,
+      error: recsRes.error || cmdsRes.error,
+      isLoading: false,
+      isUnavailable: Boolean(recsRes.isUnavailable || cmdsRes.isUnavailable),
+    };
+  }
+
+  const recs = recsRes.data?.content || [];
+  const cmds = cmdsRes.data?.content || [];
+
+  const [recAudits, cmdAudits] = await Promise.all([
+    Promise.all(recs.map((r) => getRecommendationAudit(r.recommendationId))),
+    Promise.all(cmds.map((c) => getCommandAudit(c.commandId))),
+  ]);
+
+  const mappedRole: AuditLogEvent['user_role'] =
+    userRole === 'ADMIN' || userRole === 'OPERATOR' ? 'admin' : 'faculty';
+
+  const events: AuditLogEvent[] = [];
+
+  recAudits.forEach((auditRes, idx) => {
+    const rec = recs[idx]!;
+    (auditRes.data || []).forEach((a) => {
+      events.push({
+        id: a.auditId,
+        timestamp: a.createdAt,
+        user: a.actorUserId,
+        user_role: mappedRole,
+        action_type: a.action === 'CREATED' ? 'admin_action' : 'recommendation_approval',
+        affected_resource: `${rec.zoneId} — ${rec.title}`,
+        outcome: a.action === 'REJECTED' ? 'failed' : 'success',
+        details: `${a.action} (${a.previousStatus ?? 'NEW'} → ${a.newStatus})${a.reason ? `: ${a.reason}` : ''}`,
+      });
+    });
+  });
+
+  cmdAudits.forEach((auditRes, idx) => {
+    const cmd = cmds[idx]!;
+    (auditRes.data || []).forEach((a) => {
+      events.push({
+        id: a.auditId,
+        timestamp: a.createdAt,
+        user: a.actorUserId,
+        user_role: mappedRole,
+        action_type: 'equipment_command',
+        affected_resource: `${cmd.zoneId} — ${cmd.commandAction}`,
+        outcome:
+          a.newStatus === 'FAILED'
+            ? 'failed'
+            : a.newStatus === 'PENDING'
+              ? 'pending'
+              : 'success',
+        details: `${a.action} (${a.previousStatus ?? 'NEW'} → ${a.newStatus})${a.details ? `: ${a.details}` : ''}`,
+      });
+    });
+  });
+
+  let filtered = events.sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+  if (filters?.action_type) {
+    filtered = filtered.filter((e) => e.action_type === filters.action_type);
+  }
+  if (filters?.outcome) {
+    filtered = filtered.filter((e) => e.outcome === filters.outcome);
+  }
+  if (filters?.search?.trim()) {
+    const q = filters.search.trim().toLowerCase();
+    filtered = filtered.filter(
+      (e) =>
+        e.user.toLowerCase().includes(q) ||
+        e.affected_resource.toLowerCase().includes(q) ||
+        (e.details && e.details.toLowerCase().includes(q)),
+    );
+  }
+  return ok(filtered);
 }
 
 export async function getVerificationRecords(_filters?: {

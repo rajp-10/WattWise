@@ -84,7 +84,10 @@ export function LiveOperationsBar() {
               disabled={busyAction !== null}
               onClick={() =>
                 runAction('Predictions', async () => {
-                  const res = await runMlPredictions(selectedBuildingId, {});
+                  const res = await runMlPredictions(selectedBuildingId, {
+                    from: '2026-01-01T00:00:00Z',
+                    to: '2026-01-31T23:59:59Z',
+                  });
                   if (res.error) throw new Error(res.error);
                   return 'ML predictions completed and persisted.';
                 })
@@ -99,7 +102,10 @@ export function LiveOperationsBar() {
               disabled={busyAction !== null}
               onClick={() =>
                 runAction('Anomalies', async () => {
-                  const res = await runMlAnomalies(selectedBuildingId, {});
+                  const res = await runMlAnomalies(selectedBuildingId, {
+                    from: '2026-01-01T00:00:00Z',
+                    to: '2026-01-31T23:59:59Z',
+                  });
                   if (res.error) throw new Error(res.error);
                   return 'Anomaly detection completed.';
                 })
@@ -114,7 +120,10 @@ export function LiveOperationsBar() {
               disabled={busyAction !== null}
               onClick={() =>
                 runAction('Recommendations', async () => {
-                  const res = await generateRecommendations(selectedBuildingId, {});
+                  const res = await generateRecommendations(selectedBuildingId, {
+                    from: '2026-01-01T00:00:00Z',
+                    to: '2026-01-31T23:59:59Z',
+                  });
                   if (res.error) throw new Error(res.error);
                   return 'Recommendations generated from confirmed anomalies.';
                 })
@@ -132,6 +141,8 @@ export function LiveOperationsBar() {
                   const res = await verifyBuildingSavings(selectedBuildingId, {
                     reportingStartUtc: '2026-01-01T00:00:00Z',
                     reportingEndUtc: '2026-01-31T23:59:59Z',
+                    tariffPerKwh: 8.5,
+                    currencyCode: 'INR',
                   });
                   if (res.error) throw new Error(res.error);
                   return 'Savings verification completed.';

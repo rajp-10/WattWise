@@ -14,6 +14,7 @@ import {
   updateSchedule,
   resetSchedule,
   getActivities,
+  getAuditLogs,
   getVerificationRecords,
   getReport,
   exportReportCsv,
@@ -253,10 +254,10 @@ export function useActivities(limit?: number) {
 }
 
 // ============================================================
-// Audit Logs — Backend endpoint not confirmed
+// Audit Logs - Operational Data
 // ============================================================
 
-export function useAuditLogs(_filters?: {
+export function useAuditLogs(filters?: {
   user_role?: 'admin' | 'faculty' | 'student';
   action_type?:
     | 'recommendation_approval'
@@ -269,17 +270,11 @@ export function useAuditLogs(_filters?: {
     | 'pending';
   search?: string;
 }) {
-  // Audit endpoint not implemented in backend — return explicitly unavailable
   return useQuery({
-    queryKey: ['audit-logs'],
-    queryFn: async () => ({
-      data: null,
-      error: null,
-      isLoading: false,
-      isUnavailable: true,
-    }),
-    staleTime: 60000,
-    retry: false,
+    queryKey: ['audit-logs', filters],
+    queryFn: () => getAuditLogs(filters),
+    staleTime: 30000,
+    retry: 1,
   });
 }
 
